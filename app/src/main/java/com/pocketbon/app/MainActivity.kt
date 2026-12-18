@@ -16,6 +16,12 @@ class MainActivity : AppCompatActivity() {
     lateinit var web: WebView
     private val roleQueue = ArrayDeque<String>()
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { nextRole() }
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+    private val fileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val d = r.data
+        fileCb?.onReceiveValue(if (r.resultCode == RESULT_OK && d != null) WebChromeClient.FileChooserParams.parseResult(r.resultCode, d) else null)
+        fileCb = null
+    }
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     private val fab = """(function(){if(document.getElementById('pb-fab'))return;var a=document.createElement('a');a.id='pb-fab';a.href='/assets/phone.html';a.textContent='\uD83D\uDCDE';a.style.cssText='position:fixed;right:16px;bottom:24px;z-index:99999;width:52px;height:52px;border-radius:50%;background:#7c6fff;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4)';document.body.appendChild(a);})();"""
@@ -45,6 +51,13 @@ class MainActivity : AppCompatActivity() {
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(o: String, cb: GeolocationPermissions.Callback) { cb.invoke(o, true, false) }
+            override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try {
+                    fileLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")); true
+                } catch (e: Exception) { fileCb = null; false }
+            }
             override fun onPermissionRequest(r: PermissionRequest) { runOnUiThread { r.grant(r.resources) } }
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -65,7 +78,7 @@ class MainActivity : AppCompatActivity() {
     fun askPerms() {
         permLauncher.launch(arrayOf(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS,
+            Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS,
             Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG,
             Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS,

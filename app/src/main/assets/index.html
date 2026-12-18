@@ -3954,6 +3954,11 @@ function backupData() {
   const a = document.createElement('a');
   const dateStr = new Date().toLocaleDateString('ko-KR').replace(/\. /g,'-').replace('.','');
   a.href = url; a.download = 'pocketbon-backup-' + dateStr + '.json';
+  if (window.Android && Android.saveFile) {
+    const okSave = Android.saveFile('pocketbon-backup-' + dateStr + '.json', JSON.stringify(backup, null, 2));
+    showToast(okSave ? '✅ 다운로드 폴더에 백업 파일이 저장됐어요!' : '❌ 백업 저장에 실패했어요');
+    return;
+  }
   a.click();
   URL.revokeObjectURL(url);
   showToast('✅ 백업 파일이 저장됐어요!');
