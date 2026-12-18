@@ -49,9 +49,9 @@ class Bridge(private val a: MainActivity) {
     }
 
     @JavascriptInterface fun callLog(): String = q(CallLog.Calls.CONTENT_URI,
-        arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.CACHED_NAME),
+        arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.CACHED_NAME, CallLog.Calls._ID),
         null, null, "date DESC", 100) { c ->
-        JSONObject().put("number", c.getString(0) ?: "").put("type", c.getInt(1)).put("date", c.getLong(2)).put("name", c.getString(3) ?: "")
+        JSONObject().put("number", c.getString(0) ?: "").put("type", c.getInt(1)).put("date", c.getLong(2)).put("name", c.getString(3) ?: "").put("id", c.getLong(4).toString())
     }
 
     @JavascriptInterface fun contacts(): String = q(P.CONTENT_URI,
@@ -104,9 +104,9 @@ class Bridge(private val a: MainActivity) {
         true
     } catch (e: Exception) { false }
 
-    private val smsCols = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE)
+    private val smsCols = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms._ID)
     private fun smsMap(c: Cursor) = JSONObject().put("address", c.getString(0) ?: "").put("body", c.getString(1) ?: "")
-        .put("date", c.getLong(2)).put("type", c.getInt(3))
+        .put("date", c.getLong(2)).put("type", c.getInt(3)).put("id", c.getLong(4).toString())
 
     @JavascriptInterface fun sms(): String = q(Telephony.Sms.CONTENT_URI, smsCols, null, null, "date DESC", 1000) { smsMap(it) }
 
@@ -156,7 +156,7 @@ class Bridge(private val a: MainActivity) {
         val t = mmsText(id)
         val body = if (t.first.isNotEmpty()) t.first else if (t.second.length() > 0) "📷 사진" else ""
         return JSONObject().put("address", mmsAddr(id, box)).put("body", body)
-            .put("date", c.getLong(1) * 1000).put("type", if (box == 1) 1 else 2).put("mms", 1).put("imgs", t.second)
+            .put("date", c.getLong(1) * 1000).put("type", if (box == 1) 1 else 2).put("mms", 1).put("imgs", t.second).put("id", id.toString())
     }
 
     /** 문자 목록용: 최근 MMS */
@@ -190,6 +190,30 @@ class Bridge(private val a: MainActivity) {
             return ""
         }
     }
+
+    @JavascriptInterface fun deleteCall(id: String): Boolean = try {
+        a.contentResolver.delete(CallLog.Calls.CONTENT_URI, "_id=?", arrayOf(id)) > 0
+    } catch (e: Exception) { false }
+
+    @JavascriptInterface fun clearCalls(): Boolean = try {
+        a.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null)
+        true
+    } catch (e: Exception) { false }
+
+    @JavascriptInterface fun deleteMsg(id: String, mms: Boolean): Boolean = try {
+        val base = if (mms) "content://mms/" else "content://sms/"
+        a.contentResolver.delete(Uri.parse(base + id), null, null) > 0
+    } catch (e: Exception) { false }
+
+    @JavascriptInterface fun deleteConv(n: String): Boolean = try {
+        val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+        a.contentResolver.delete(Telephony.Sms.CONTENT_URI, "address LIKE ?", arrayOf("%$tail"))
+        try {
+            val tid = Telephony.Threads.getOrCreateThreadId(a, n)
+            a.contentResolver.delete(Uri.parse("content://mms"), "thread_id=?", arrayOf(tid.toString()))
+        } catch (e: Exception) {}
+        true
+    } catch (e: Exception) { false }
 
     @JavascriptInterface fun sendSms(to: String, text: String): Boolean = try {
         val sm = Util.smsManager(a)
