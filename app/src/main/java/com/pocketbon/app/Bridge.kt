@@ -7,6 +7,10 @@ import android.content.ContentValues
 import android.os.Environment
 import android.provider.MediaStore
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
@@ -15,7 +19,6 @@ import android.provider.ContactsContract.CommonDataKinds.Phone as P
 import android.provider.ContactsContract.CommonDataKinds.StructuredName as SN
 import android.provider.Telephony
 import android.telecom.TelecomManager
-import android.telephony.SmsManager
 import android.webkit.JavascriptInterface
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,7 +32,7 @@ class Bridge(private val a: MainActivity) {
                 var i = 0
                 while (c.moveToNext() && i++ < limit) arr.put(map(c))
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {}
         return arr.toString()
     }
 
@@ -105,15 +108,91 @@ class Bridge(private val a: MainActivity) {
     private fun smsMap(c: Cursor) = JSONObject().put("address", c.getString(0) ?: "").put("body", c.getString(1) ?: "")
         .put("date", c.getLong(2)).put("type", c.getInt(3))
 
-    @JavascriptInterface fun sms(): String = q(Telephony.Sms.CONTENT_URI, smsCols, null, null, "date DESC", 1000, ::smsMap)
+    @JavascriptInterface fun sms(): String = q(Telephony.Sms.CONTENT_URI, smsCols, null, null, "date DESC", 1000) { smsMap(it) }
 
     @JavascriptInterface fun conv(n: String): String {
         val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
-        return q(Telephony.Sms.CONTENT_URI, smsCols, "address LIKE ?", arrayOf("%$tail"), "date ASC", 2000, ::smsMap)
+        return q(Telephony.Sms.CONTENT_URI, smsCols, "address LIKE ?", arrayOf("%$tail"), "date ASC", 2000) { smsMap(it) }
+    }
+
+    private fun mmsText(id: Long): Pair<String, JSONArray> {
+        val text = StringBuilder()
+        val imgs = JSONArray()
+        a.contentResolver.query(Uri.parse("content://mms/part"), arrayOf("_id", "ct", "text"), "mid=?", arrayOf(id.toString()), null)?.use { c ->
+            while (c.moveToNext()) {
+                val ct = c.getString(1) ?: ""
+                if (ct == "text/plain") {
+                    text.append(c.getString(2) ?: "")
+                } else if (ct.startsWith("image/")) {
+                    imgs.put(c.getLong(0).toString())
+                }
+            }
+        }
+        return Pair(text.toString(), imgs)
+    }
+
+    private fun mmsAddr(id: Long, box: Int): String {
+        val want = if (box == 1) 137 else 151
+        var res = ""
+        try {
+            a.contentResolver.query(Uri.parse("content://mms/$id/addr"), arrayOf("address", "type"), null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val ad = c.getString(0) ?: ""
+                    if (c.getInt(1) == want && ad.isNotEmpty() && ad != "insert-address-token") {
+                        res = ad
+                        break
+                    }
+                }
+            }
+        } catch (e: Exception) {}
+        return res
+    }
+
+    private val mmsCols = arrayOf("_id", "date", "msg_box")
+
+    private fun mmsRow(c: Cursor): JSONObject {
+        val id = c.getLong(0)
+        val box = c.getInt(2)
+        val t = mmsText(id)
+        val body = if (t.first.isNotEmpty()) t.first else if (t.second.length() > 0) "📷 사진" else ""
+        return JSONObject().put("address", mmsAddr(id, box)).put("body", body)
+            .put("date", c.getLong(1) * 1000).put("type", if (box == 1) 1 else 2).put("mms", 1).put("imgs", t.second)
+    }
+
+    /** 문자 목록용: 최근 MMS */
+    @JavascriptInterface fun mmsList(): String = q(Uri.parse("content://mms"), mmsCols, null, null, "date DESC", 100) { mmsRow(it) }
+
+    /** 대화방용: 해당 번호와 주고받은 MMS (본문 + 이미지 id) */
+    @JavascriptInterface fun mmsConv(n: String): String {
+        if (n.isEmpty()) return "[]"
+        return try {
+            val tid = Telephony.Threads.getOrCreateThreadId(a, n)
+            q(Uri.parse("content://mms"), mmsCols, "thread_id=?", arrayOf(tid.toString()), "date ASC", 500) { mmsRow(it) }
+        } catch (e: Exception) { "[]" }
+    }
+
+    /** MMS 이미지를 줄여서 data URL 로 반환 */
+    @JavascriptInterface fun mmsImg(id: String): String {
+        try {
+            val uri = Uri.parse("content://mms/part/" + id)
+            val opts = BitmapFactory.Options()
+            opts.inJustDecodeBounds = true
+            a.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            var s = 1
+            while (opts.outWidth / s > 1280 || opts.outHeight / s > 1280) s *= 2
+            val o2 = BitmapFactory.Options()
+            o2.inSampleSize = s
+            val bmp = a.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o2) } ?: return ""
+            val bo = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 85, bo)
+            return "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP)
+        } catch (e: Exception) {
+            return ""
+        }
     }
 
     @JavascriptInterface fun sendSms(to: String, text: String): Boolean = try {
-        val sm = a.getSystemService(SmsManager::class.java)
+        val sm = Util.smsManager(a)
         sm.sendMultipartTextMessage(to, null, sm.divideMessage(text), null, null)
         val v = ContentValues().apply {
             put(Telephony.Sms.ADDRESS, to); put(Telephony.Sms.BODY, text)

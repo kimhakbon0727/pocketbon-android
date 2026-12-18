@@ -38,7 +38,7 @@ class CallService : InCallService() {
                 .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setFullScreenIntent(pi, true).setOngoing(true).build())
         }
-        try { startActivity(ui) } catch (_: Exception) {}
+        try { startActivity(ui) } catch (e: Exception) {}
         CallHolder.onChange?.invoke()
     }
 

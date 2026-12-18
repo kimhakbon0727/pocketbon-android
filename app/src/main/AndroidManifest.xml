@@ -32,7 +32,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 전화(DIAL/tel) + 문자(SENDTO/sms) 인텐트를 받아 앱 화면으로 전달 -->
         <activity android:name=".RouterActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.DIAL"/>
@@ -78,6 +77,13 @@
                 <data android:mimeType="application/vnd.wap.mms-message"/>
             </intent-filter>
         </receiver>
+        <receiver android:name=".MmsDownloadedReceiver" android:exported="false"/>
+
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.mmsfile"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mms_paths"/>
+        </provider>
+
         <service android:name=".RespondViaMessageService" android:exported="true"
             android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
             <intent-filter>

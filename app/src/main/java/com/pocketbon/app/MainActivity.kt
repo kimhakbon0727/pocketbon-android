@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
                 val u = r.url
                 if (u.host == "appassets.androidplatform.net") return false
                 if (u.scheme == "tel") { Bridge(this@MainActivity).call(u.schemeSpecificPart); return true }
-                try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
+                try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}
                 return true
             }
             override fun onPageFinished(v: WebView, url: String) {
