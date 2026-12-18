@@ -55,11 +55,17 @@ class Bridge(private val a: MainActivity) {
     }
 
     @JavascriptInterface fun contacts(): String = q(P.CONTENT_URI,
-        arrayOf(P.DISPLAY_NAME, P.NUMBER, P.CONTACT_ID, P._ID),
+        arrayOf(P.DISPLAY_NAME, P.NUMBER, P.CONTACT_ID, P._ID, ContactsContract.Contacts.STARRED),
         null, null, P.DISPLAY_NAME, 5000) { c ->
         JSONObject().put("name", c.getString(0) ?: "").put("number", c.getString(1) ?: "")
-            .put("cid", c.getLong(2).toString()).put("did", c.getLong(3).toString())
+            .put("cid", c.getLong(2).toString()).put("did", c.getLong(3).toString()).put("star", c.getInt(4))
     }
+
+    @JavascriptInterface fun setStar(cid: String, on: Boolean): Boolean = try {
+        val v = ContentValues()
+        v.put(ContactsContract.Contacts.STARRED, if (on) 1 else 0)
+        a.contentResolver.update(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, cid.toLong()), v, null, null) > 0
+    } catch (e: Exception) { false }
 
     @JavascriptInterface fun addContact(name: String, number: String): Boolean = try {
         val ops = arrayListOf(

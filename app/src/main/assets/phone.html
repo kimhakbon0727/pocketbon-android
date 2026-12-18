@@ -20,7 +20,7 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 .row small{display:block;color:var(--t2);margin-top:3px;font-size:12px}.row span{color:var(--t2);font-size:12px;white-space:nowrap}
 .em{color:var(--t2);text-align:center;margin-top:40px}
 .new{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:10px;margin-bottom:8px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.top button{background:none;border:0;font-size:22px;color:var(--tx)}.top .add{background:var(--ac);color:#fff;border-radius:16px;padding:8px 12px;font-size:13px;white-space:nowrap}.x{cursor:pointer;font-size:18px!important;padding:4px 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.top button{background:none;border:0;font-size:22px;color:var(--tx)}.top .add{background:var(--ac);color:#fff;border-radius:16px;padding:8px 12px;font-size:13px;white-space:nowrap}.tabs{display:flex;gap:8px;margin-bottom:8px}.tabs button{flex:1;padding:8px;border-radius:14px;border:1px solid var(--bd);background:var(--s);color:var(--tx);font-size:14px}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.x{cursor:pointer;font-size:18px!important;padding:4px 6px}
 .top input,.cmp input{flex:1;background:var(--s);border:1px solid var(--bd);border-radius:20px;padding:10px 14px;color:var(--tx);font-size:15px}
 #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .b{max-width:78%;padding:9px 12px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-break:break-word}.b small{display:block;font-size:10px;opacity:.6;margin-top:3px}.b img{display:block;max-width:100%;border-radius:10px;margin:4px 0;min-height:60px;background:var(--s)}
@@ -32,7 +32,7 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 <div id="v"></div>
 <nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button></nav>
 <script>
-const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
+const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
 const v=document.getElementById('v'),$=s=>document.querySelector(s);
 const J=s=>{try{return JSON.parse(s)}catch(e){return []}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -47,17 +47,20 @@ function dial(){mark('dial');v.innerHTML=`<div id="num">${esc(num)||'&nbsp;'}</d
 function call(n){if(n)A.call(n)}
 function log(){mark('log');const L=J(A.callLog());
  v.innerHTML=(L.length?'<div class="top"><span></span><button class="add" data-act="clog">전체 삭제</button></div>':'')+L.map(c=>`<div class="row" data-act="call" data-n="${esc(c.number)}"><div><b>${esc(c.name||nm(c.number))}</b><small>${['','수신','발신','부재중','음성','거절'][c.type]||''} · ${fmt(c.date)}</small></div><span>📞</span><span class="x" data-act="dcall" data-id="${esc(c.id)}">🗑️</span></div>`).join('')||'<p class="em">통화 기록 없음</p>'}
-let C=[],TH=[],ALL=[];
-function ppl(){mark('ppl');C=J(A.contacts());
- v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호 검색" oninput="plist(this.value)"><button class="add" onclick="cedit()">＋ 연락처 추가</button></div><div id="pl"></div>`;plist('')}
+let C=[],TH=[],ALL=[],fav=null;
+function ppl(){mark('ppl');C=J(A.contacts());if(fav===null)fav=C.some(c=>c.star==1);
+ v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호 검색" oninput="plist(this.value)"><button class="add" onclick="cedit()">＋ 연락처 추가</button></div><div class="tabs"><button data-act="tfav">★ 즐겨찾기</button><button data-act="tall">전체</button></div><div id="pl"></div>`;plist('')}
+function setFav(b){fav=b;plist($('#q').value)}
 function plist(q){q=q.trim().toLowerCase();const d=q.replace(/\D/g,'');
- const L=C.filter(c=>!q||c.name.toLowerCase().includes(q)||(d&&c.number.replace(/\D/g,'').includes(d)));
- $('#pl').innerHTML=L.map(c=>row(c.name,c.number,'✏️','cedit',c.did)).join('')||'<p class="em">연락처 없음</p>'}
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',(b.dataset.act==='tfav')===fav));
+ const L=C.filter(c=>q?(c.name.toLowerCase().includes(q)||(d&&c.number.replace(/\D/g,'').includes(d))):(!fav||c.star==1));
+ $('#pl').innerHTML=L.map(c=>row(c.name,c.number,'✏️','cedit',c.did)).join('')||'<p class="em">'+(fav&&!q?'즐겨찾기한 연락처 없음 — 전체를 눌러 보세요':'연락처 없음')+'</p>'}
 function cedit(did){const c=C.find(x=>String(x.did)===String(did))||{name:'',number:'',cid:'',did:''};
- v.innerHTML=`<div class="top"><b>${c.did?'연락처 편집':'연락처 추가'}</b></div><div class="frm"><input id="cn" placeholder="이름" value="${esc(c.name)}"><input id="cp" type="tel" placeholder="전화번호" value="${esc(c.number)}"></div><div class="act"><button onclick="csave('${c.cid}','${c.did}')">💾</button>${c.did?`<button data-act="call" data-n="${esc(c.number)}">📞</button><button data-act="chat" data-n="${esc(c.number)}">💬</button><button onclick="cdel('${c.cid}')">🗑️</button>`:''}<button onclick="ppl()">✖</button></div>`}
+ v.innerHTML=`<div class="top"><b>${c.did?'연락처 편집':'연락처 추가'}</b></div><div class="frm"><input id="cn" placeholder="이름" value="${esc(c.name)}"><input id="cp" type="tel" placeholder="전화번호" value="${esc(c.number)}"></div><div class="act"><button onclick="csave('${c.cid}','${c.did}')">💾</button>${c.did?`<button onclick="cstar('${c.cid}','${c.did}',${c.star==1?0:1})">${c.star==1?'★':'☆'}</button><button data-act="call" data-n="${esc(c.number)}">📞</button><button data-act="chat" data-n="${esc(c.number)}">💬</button><button onclick="cdel('${c.cid}')">🗑️</button>`:''}<button onclick="ppl()">✖</button></div>`}
 function loadNames(){names={};J(A.contacts()).forEach(c=>names[tail(c.number)]=c.name)}
 function csave(cid,did){const n=$('#cn').value.trim(),p=$('#cp').value.trim();if(!n||!p){alert('이름과 번호를 입력하세요');return}
  if(did?A.editContact(cid,did,n,p):A.addContact(n,p)){loadNames();ppl()}else alert('저장 실패: 연락처 쓰기 권한을 확인하세요')}
+function cstar(cid,did,on){if(A.setStar(cid,!!on)){C=J(A.contacts());cedit(did)}else alert('변경 실패: 연락처 쓰기 권한을 확인하세요')}
 function cdel(cid){if(!confirm('이 연락처를 삭제할까요?'))return;if(A.deleteContact(cid)){loadNames();ppl()}else alert('삭제 실패')}
 function sms(){mark('sms');const seen={};TH=[];ALL=J(A.sms()).concat(J(A.mmsList()).filter(m=>m.address)).sort((x,y)=>y.date-x.date);ALL.forEach(m=>{const k=tail(m.address);if(!seen[k]){seen[k]=1;TH.push(m)}});
  v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호·내용 검색" oninput="slist(this.value)"><button onclick="chat('')">✉️</button></div><div id="sl"></div>`;slist('')}
@@ -71,7 +74,7 @@ function chat(n){mark('sms');cur=n;const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))
 function zoom(s){if(!s)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:9';o.innerHTML='<img src="'+s+'" style="max-width:100%;max-height:100%">';o.onclick=()=>o.remove();document.body.appendChild(o)}
 function send(){const to=cur||$('#to').value.trim(),t=$('#tx').value;if(!to||!t)return;
  if(A.sendSms(to,t))chat(to);else alert('전송 실패: 기본 문자앱 설정과 권한을 확인하세요')}
-v.onclick=e=>{if(e.target.matches('img[data-p]')){zoom(e.target.getAttribute('src'));return}const r=e.target.closest('[data-act]');if(!r)return;const n=r.dataset.n;const d=r.dataset;({chat:()=>chat(n),call:()=>call(n),cedit:()=>cedit(n),
+v.onclick=e=>{if(e.target.matches('img[data-p]')){zoom(e.target.getAttribute('src'));return}const r=e.target.closest('[data-act]');if(!r)return;const n=r.dataset.n;const d=r.dataset;({chat:()=>chat(n),call:()=>call(n),cedit:()=>cedit(n),tfav:()=>setFav(true),tall:()=>setFav(false),
  dcall:()=>{if(confirm('이 통화 기록을 삭제할까요?')){if(A.deleteCall(d.id))log();else alert('삭제 실패: 기본 전화앱 설정을 확인하세요')}},
  clog:()=>{if(confirm('통화 기록을 모두 삭제할까요?')){if(A.clearCalls())log();else alert('삭제 실패: 기본 전화앱 설정을 확인하세요')}},
  dconv:()=>{if(confirm('이 번호와의 문자를 모두 삭제할까요?')){if(A.deleteConv(n))sms();else alert('삭제 실패: 기본 문자앱 설정을 확인하세요')}},
