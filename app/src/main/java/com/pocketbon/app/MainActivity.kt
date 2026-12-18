@@ -24,7 +24,7 @@ class MainActivity : AppCompatActivity() {
     }
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
-    private val fab = """(function(){if(document.getElementById('pb-fab'))return;var a=document.createElement('a');a.id='pb-fab';a.href='/assets/phone.html';a.textContent='\uD83D\uDCDE';a.style.cssText='position:fixed;right:16px;bottom:24px;z-index:99999;width:52px;height:52px;border-radius:50%;background:#7c6fff;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4)';document.body.appendChild(a);})();"""
+    private val fab = """(function(){if(document.getElementById('pb-fab'))return;function mk(id,href,t,b){var a=document.createElement('a');a.id=id;a.href=href;a.textContent=t;a.style.cssText='position:fixed;right:16px;bottom:'+b+'px;z-index:99999;width:52px;height:52px;border-radius:50%;background:#7c6fff;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4)';document.body.appendChild(a);}mk('pb-fab','/assets/phone.html','\uD83D\uDCDE',24);mk('pb-fab2','/assets/clock.html','\u23F0',88);})();"""
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
             override fun onPageFinished(v: WebView, url: String) {
-                if (!url.contains("phone.html")) v.evaluateJavascript(fab, null)
+                if (!url.contains("phone.html") && !url.contains("clock.html")) v.evaluateJavascript(fab, null)
             }
         }
         web.webChromeClient = object : WebChromeClient() {

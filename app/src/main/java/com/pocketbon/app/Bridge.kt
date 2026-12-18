@@ -249,4 +249,50 @@ class Bridge(private val a: MainActivity) {
         a.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, v)
         true
     } catch (e: Exception) { false }
+
+    // ───────── 시계 (알람 · 타이머) ─────────
+    @JavascriptInterface fun alarmList(): String = ClockStore.alarms(a).toString()
+
+    @JavascriptInterface fun alarmSave(json: String): String = try {
+        val o = JSONObject(json)
+        val all = ClockStore.alarms(a)
+        var id = o.optInt("id", 0)
+        if (id <= 0) { id = 1; for (i in 0 until all.length()) id = maxOf(id, all.getJSONObject(i).getInt("id") + 1); o.put("id", id) }
+        var hit = false
+        for (i in 0 until all.length()) if (all.getJSONObject(i).getInt("id") == id) { all.put(i, o); hit = true }
+        if (!hit) all.put(o)
+        ClockStore.saveAlarms(a, all)
+        Clock.sync(a, o)
+        id.toString()
+    } catch (e: Exception) { "0" }
+
+    @JavascriptInterface fun alarmDelete(id: String): Boolean = try {
+        val n = id.toInt(); val all = ClockStore.alarms(a); val keep = JSONArray()
+        for (i in 0 until all.length()) if (all.getJSONObject(i).getInt("id") != n) keep.put(all.getJSONObject(i))
+        ClockStore.saveAlarms(a, keep); Clock.cancel(a, n); Clock.cancel(a, 200000 + n); true
+    } catch (e: Exception) { false }
+
+    @JavascriptInterface fun timerSet(id: String, atMs: String, label: String) {
+        try {
+            val n = id.toInt(); val t = atMs.toLong()
+            ClockStore.removeTimer(a, n)
+            val all = ClockStore.timers(a)
+            all.put(JSONObject().put("id", n).put("at", t).put("label", label))
+            ClockStore.saveTimers(a, all)
+            Clock.set(a, 100000 + n, t, "timer", n, label, true, false)
+        } catch (e: Exception) {}
+    }
+
+    @JavascriptInterface fun timerCancel(id: String) {
+        try { val n = id.toInt(); ClockStore.removeTimer(a, n); Clock.cancel(a, 100000 + n) } catch (e: Exception) {}
+    }
+
+    @JavascriptInterface fun exactOk(): Boolean =
+        android.os.Build.VERSION.SDK_INT < 31 || a.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+
+    @JavascriptInterface fun exactSettings() {
+        a.runOnUiThread {
+            try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.packageName))) } catch (e: Exception) {}
+        }
+    }
 }
