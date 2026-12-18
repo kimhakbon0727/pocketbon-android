@@ -11,6 +11,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone as P
+import android.provider.ContactsContract.CommonDataKinds.StructuredName as SN
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
@@ -48,9 +50,6 @@ class Bridge(private val a: MainActivity) {
         null, null, "date DESC", 100) { c ->
         JSONObject().put("number", c.getString(0) ?: "").put("type", c.getInt(1)).put("date", c.getLong(2)).put("name", c.getString(3) ?: "")
     }
-
-    private val P = ContactsContract.CommonDataKinds.Phone
-    private val SN = ContactsContract.CommonDataKinds.StructuredName
 
     @JavascriptInterface fun contacts(): String = q(P.CONTENT_URI,
         arrayOf(P.DISPLAY_NAME, P.NUMBER, P.CONTACT_ID, P._ID),
