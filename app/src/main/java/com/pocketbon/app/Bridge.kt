@@ -99,35 +99,44 @@ class Bridge(private val a: MainActivity) {
         a.contentResolver.delete(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, cid.toLong()), null, null) > 0
     } catch (e: Exception) { false }
 
-    /** 백업 파일을 다운로드 폴더에 저장 (같은 이름이 있으면 덮어쓰고, 없으면 새로 만듦) */
+
+
+
+
+    
+    /** 백업 파일을 다운로드 폴더에 저장. 한 번 만든 파일은 위치를 기억해 두고 계속 그 파일에 덮어쓴다 */
     @JavascriptInterface fun saveFile(name: String, text: String): Boolean = try {
         val bytes = text.toByteArray()
-        val col = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        var found: Uri? = null
-        a.contentResolver.query(col, arrayOf(MediaStore.Downloads._ID),
-            MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + " LIKE ?",
-            arrayOf(name, Environment.DIRECTORY_DOWNLOADS + "%"), null)?.use { c ->
-            if (c.moveToFirst()) found = ContentUris.withAppendedId(col, c.getLong(0))
-        }
+        val sp = a.getSharedPreferences("pb_backup", android.content.Context.MODE_PRIVATE)
         var done = false
-        val old = found
-        if (old != null) {
+
+        // 1) 지난번에 만든 파일이 있으면 그 위치에 덮어쓰기
+        val saved = sp.getString(name, null)
+        if (saved != null) {
             try {
-                a.contentResolver.openOutputStream(old, "wt")?.use { it.write(bytes) }
-                done = true
-            } catch (e: Exception) {}
+                val os = a.contentResolver.openOutputStream(Uri.parse(saved), "wt")
+                if (os != null) { os.use { it.write(bytes) }; done = true } else sp.edit().remove(name).apply()
+            } catch (e: Exception) { sp.edit().remove(name).apply() }
         }
+
+        // 2) 없으면 새로 만들고, 위치를 기억해 둔다
         if (!done) {
             val v = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/json")
                 put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             }
-            val uri = a.contentResolver.insert(col, v)!!
+            val uri = a.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
             a.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+            sp.edit().putString(name, uri.toString()).apply()
         }
         true
     } catch (e: Exception) { false }
 
+
+
+
+
+    
     private val smsCols = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms._ID, Telephony.Sms.READ)
     private fun smsMap(c: Cursor) = JSONObject().put("address", c.getString(0) ?: "").put("body", c.getString(1) ?: "")
         .put("date", c.getLong(2)).put("type", c.getInt(3)).put("id", c.getLong(4).toString()).put("read", c.getInt(5))
