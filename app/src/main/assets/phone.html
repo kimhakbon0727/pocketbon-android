@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전화·문자</title>
+<style>
+:root{--bg:#0f0f1a;--s:#1a1a2e;--s2:#252540;--ac:#7c6fff;--tx:#f0f0ff;--t2:#9090b0;--ok:#2fbf6c;--dn:#e5534b;--bd:rgba(255,255,255,.08)}
+@media(prefers-color-scheme:light){:root{--bg:#f5f5fa;--s:#fff;--s2:#ececf5;--ac:#5b4de0;--tx:#1c1c2b;--t2:#5f5f7a;--bd:rgba(20,20,50,.12)}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd)}
+header a{color:var(--tx);text-decoration:none;font-size:20px}header b{flex:1}
+#def{display:none;background:var(--ac);color:#fff;border:0;border-radius:14px;padding:6px 12px;font-size:12px}
+#v{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column}
+nav{display:flex;border-top:1px solid var(--bd);background:var(--s)}
+nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-size:14px}nav button.on{color:var(--ac);font-weight:700}
+#num{font-size:30px;text-align:center;min-height:48px;margin:18px 0;letter-spacing:1px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:320px;margin:0 auto;width:100%}
+.pad button{height:62px;border-radius:50%;background:var(--s);border:1px solid var(--bd);color:var(--tx);font-size:24px}
+.act{display:flex;justify-content:center;gap:18px;margin-top:18px}
+.act button{width:62px;height:62px;border-radius:50%;border:0;font-size:24px;background:var(--s2);color:var(--tx)}.act .go{background:var(--ok)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--bd)}
+.row small{display:block;color:var(--t2);margin-top:3px;font-size:12px}.row span{color:var(--t2);font-size:12px;white-space:nowrap}
+.em{color:var(--t2);text-align:center;margin-top:40px}
+.new{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:10px;margin-bottom:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.top button{background:none;border:0;font-size:22px}
+.top input,.cmp input{flex:1;background:var(--s);border:1px solid var(--bd);border-radius:20px;padding:10px 14px;color:var(--tx);font-size:15px}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.b{max-width:78%;padding:9px 12px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-break:break-word}.b small{display:block;font-size:10px;opacity:.6;margin-top:3px}
+.in{background:var(--s2);align-self:flex-start}.out{background:var(--ac);color:#fff;align-self:flex-end}
+.cmp{display:flex;gap:8px;margin-top:8px}.cmp button{background:var(--ac);color:#fff;border:0;border-radius:20px;padding:0 16px}
+</style></head><body>
+<header><a href="/assets/index.html">←</a><b>전화 · 문자</b><button id="def">기본앱 설정</button></header>
+<div id="v"></div>
+<nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button></nav>
+<script>
+const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false};
+const v=document.getElementById('v'),$=s=>document.querySelector(s);
+const J=s=>{try{return JSON.parse(s)}catch(e){return []}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const tail=n=>String(n).replace(/\D/g,'').slice(-8)||n;
+let num='',cur='',names={};
+J(A.contacts()).forEach(c=>names[tail(c.number)]=c.name);
+const nm=n=>names[tail(n)]||n;
+const row=(t,s,r,act,n)=>`<div class="row" data-act="${act}" data-n="${esc(n)}"><div><b>${esc(t)}</b><small>${esc(s)}</small></div><span>${esc(r)}</span></div>`;
+const mark=t=>document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+function dial(){mark('dial');v.innerHTML=`<div id="num">${esc(num)||'&nbsp;'}</div><div class="pad">${'123456789*0#'.split('').map(k=>`<button onclick="num+='${k}';$('#num').textContent=num">${k}</button>`).join('')}</div><div class="act"><button onclick="num=num.slice(0,-1);dial()">⌫</button><button class="go" onclick="call(num)">📞</button><button onclick="chat(num)">💬</button></div>`}
+function call(n){if(n)A.call(n)}
+function log(){mark('log');const L=J(A.callLog());v.innerHTML=L.map(c=>row(c.name||nm(c.number),['','수신','발신','부재중','음성','거절'][c.type]+' · '+fmt(c.date),'📞','call',c.number)).join('')||'<p class="em">통화 기록 없음</p>'}
+function ppl(){mark('ppl');const L=J(A.contacts());v.innerHTML=L.map(c=>row(c.name,c.number,'💬','chat',c.number)).join('')||'<p class="em">연락처 없음 (권한 확인)</p>'}
+function sms(){mark('sms');const seen={},T=[];J(A.sms()).forEach(m=>{const k=tail(m.address);if(!seen[k]){seen[k]=1;T.push(m)}});
+ v.innerHTML=`<button class="new" onclick="chat('')">＋ 새 문자</button>`+(T.map(m=>row(nm(m.address),m.body.slice(0,40),fmt(m.date),'chat',m.address)).join('')||'<p class="em">문자 없음</p>')}
+function chat(n){mark('sms');cur=n;const L=n?J(A.conv(n)):[];
+ v.innerHTML=`<div class="top">${n?`<b>${esc(nm(n))}</b><button data-act="call" data-n="${esc(n)}">📞</button>`:`<input id="to" placeholder="받는 번호">`}</div><div id="msgs">${L.map(m=>`<div class="b ${m.type==1?'in':'out'}">${esc(m.body)}<small>${fmt(m.date)}</small></div>`).join('')}</div><div class="cmp"><input id="tx" placeholder="메시지"><button onclick="send()">보내기</button></div>`;
+ const m=$('#msgs');m.scrollTop=m.scrollHeight}
+function send(){const to=cur||$('#to').value.trim(),t=$('#tx').value;if(!to||!t)return;
+ if(A.sendSms(to,t))chat(to);else alert('전송 실패: 기본 문자앱 설정과 권한을 확인하세요')}
+v.onclick=e=>{const r=e.target.closest('[data-act]');if(!r)return;const n=r.dataset.n;if(r.dataset.act==='chat')chat(n);else call(n)};
+const tabs={dial,log,ppl,sms};document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tabs[b.dataset.t]());
+function refreshDef(){const d=J(A.isDefault());$('#def').style.display=(d.dialer&&d.sms)?'none':'block'}
+window.onRolesChanged=refreshDef;$('#def').onclick=()=>A.requestDefaults();refreshDef();
+const h=decodeURIComponent(location.hash.slice(1));
+if(h.startsWith('sms/'))chat(h.slice(4));else{if(h.startsWith('dial/'))num=h.slice(5);dial()}
+</script></body></html>
