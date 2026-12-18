@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -54,7 +55,10 @@ data class Ring(
     val kind: String, val id: Int, val label: String,
     val sound: Boolean = true, val vib: Boolean = true,
     val snooze: Boolean = true, val snoozeMin: Int = 5, val snoozeMax: Int = 3,
-    val snoozeCount: Int = 0          // 지금까지 다시 알림을 쓴 횟수 (0 = 처음 울림)
+    val snoozeCount: Int = 0,         // 지금까지 다시 알림을 쓴 횟수 (0 = 처음 울림)
+    val soundUri: String = "",        // 빈 값 = 기본 알람음
+    val vol: Int = 100,               // 소리 크기 10~100 (%)
+    val rise: Boolean = false         // 점점 커지는 소리
 ) {
     /** 알람이면서 다시 알림이 켜져 있고 남은 횟수가 있을 때만 */
     val canSnooze get() = kind == "alarm" && snooze && snoozeCount < snoozeMax
@@ -63,16 +67,19 @@ data class Ring(
     fun put(i: Intent): Intent = i.putExtra("kind", kind).putExtra("id", id).putExtra("label", label)
         .putExtra("sound", sound).putExtra("vib", vib).putExtra("snooze", snooze)
         .putExtra("snoozeMin", snoozeMin).putExtra("snoozeMax", snoozeMax).putExtra("snoozeCount", snoozeCount)
+        .putExtra("soundUri", soundUri).putExtra("vol", vol).putExtra("rise", rise)
 
     companion object {
         fun from(i: Intent) = Ring(
             i.getStringExtra("kind") ?: "alarm", i.getIntExtra("id", 0), i.getStringExtra("label") ?: "",
             i.getBooleanExtra("sound", true), i.getBooleanExtra("vib", true), i.getBooleanExtra("snooze", true),
-            i.getIntExtra("snoozeMin", 5), i.getIntExtra("snoozeMax", 3), i.getIntExtra("snoozeCount", 0))
+            i.getIntExtra("snoozeMin", 5), i.getIntExtra("snoozeMax", 3), i.getIntExtra("snoozeCount", 0),
+            i.getStringExtra("soundUri") ?: "", i.getIntExtra("vol", 100), i.getBooleanExtra("rise", false))
 
         fun ofAlarm(o: JSONObject) = Ring("alarm", o.getInt("id"), o.optString("label"),
             o.optBoolean("sound", true), o.optBoolean("vib", true), o.optBoolean("snooze", true),
-            o.optInt("snoozeMin", 5).coerceIn(1, 60), o.optInt("snoozeMax", 3).coerceIn(1, 99))
+            o.optInt("snoozeMin", 5).coerceIn(1, 60), o.optInt("snoozeMax", 3).coerceIn(1, 99),
+            0, o.optString("soundUri", ""), o.optInt("vol", 100).coerceIn(10, 100), o.optBoolean("rise", false))
     }
 }
 
@@ -171,6 +178,7 @@ class RingService : Service() {
     companion object { var onEnd: (() -> Unit)? = null }
     private var player: MediaPlayer? = null
     private val h = Handler(Looper.getMainLooper())
+    private var cur: Ring? = null
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -179,10 +187,7 @@ class RingService : Service() {
         when (i.action) {
             "pb.dismiss" -> stopAll()
             "pb.snooze" -> {
-                val r = Ring.from(i)
-                // 설정한 횟수를 넘기면 다시 알림을 예약하지 않는다
-                if (r.canSnooze)
-                    Clock.set(this, 200000 + r.id, System.currentTimeMillis() + r.snoozeMin * 60_000L, r.copy(snoozeCount = r.snoozeCount + 1))
+                snoozeOf(Ring.from(i))
                 stopAll()
             }
             else -> start(i)
@@ -190,8 +195,16 @@ class RingService : Service() {
         return START_NOT_STICKY
     }
 
+    /** 설정한 횟수를 넘기면 다시 알림을 예약하지 않는다 */
+    private fun snoozeOf(r: Ring) {
+        if (r.canSnooze)
+            Clock.set(this, 200000 + r.id, System.currentTimeMillis() + r.snoozeMin * 60_000L, r.copy(snoozeCount = r.snoozeCount + 1))
+    }
+
     private fun start(i: Intent) {
+        h.removeCallbacksAndMessages(null)   // 이전 울림의 타이머·소리 키우기 정리 (아래에서 새로 건다)
         val r = Ring.from(i)
+        cur = r
         val timer = r.kind == "timer"
         val label = r.label
         val nm = getSystemService(NotificationManager::class.java)
@@ -211,16 +224,25 @@ class RingService : Service() {
         // 소리와 진동은 각각 따로 켜고 끈다
         if (r.sound) {
             try {
-                val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+                val def = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
                 player?.release()
-                player = MediaPlayer().apply {
-                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    setDataSource(this@RingService, uri)
-                    isLooping = true
-                    prepare(); start()
-                }
+                // 고른 알람음이 지워졌거나 열 수 없으면 기본 알람음으로
+                player = try { makePlayer(if (r.soundUri.isEmpty()) def else Uri.parse(r.soundUri)) } catch (e: Exception) { makePlayer(def) }
+                val vmax = r.vol / 100f
+                if (r.rise) {          // 점점 커지는 소리: 30초에 걸쳐 설정한 크기까지
+                    player?.setVolume(vmax * .05f, vmax * .05f)
+                    val t0 = System.currentTimeMillis()
+                    h.post(object : Runnable {
+                        override fun run() {
+                            val p = player ?: return
+                            val f = ((System.currentTimeMillis() - t0) / 30_000f).coerceIn(.05f, 1f)
+                            try { p.setVolume(vmax * f, vmax * f) } catch (e: Exception) { return }
+                            if (f < 1f) h.postDelayed(this, 500)
+                        }
+                    })
+                } else player?.setVolume(vmax, vmax)
             } catch (e: Exception) {}
         }
         if (r.vib) {
@@ -230,8 +252,15 @@ class RingService : Service() {
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             } catch (e: Exception) {}
         }
-        h.removeCallbacksAndMessages(null)
-        h.postDelayed({ stopAll() }, 5 * 60_000L)   // 5분간 울리고 자동 종료
+        // 5분간 울리고 자동 종료. 다시 알림 횟수가 남아 있으면 그대로 다시 알림 예약
+        h.postDelayed({ cur?.let { snoozeOf(it) }; stopAll() }, 5 * 60_000L)
+    }
+
+    private fun makePlayer(uri: Uri) = MediaPlayer().apply {
+        setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        setDataSource(this@RingService, uri)
+        isLooping = true
+        prepare(); start()
     }
 
     private fun stopAll() {

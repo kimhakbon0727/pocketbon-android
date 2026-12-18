@@ -3,6 +3,8 @@ package com.pocketbon.app
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -46,12 +48,18 @@ class CallService : InCallService() {
                 setSound(null, null); enableVibration(false)
             })
             val pi = PendingIntent.getActivity(this, 0, ui, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val fl = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            // 받기: 통화 화면을 열면서 받는다 / 거절: 화면 없이 바로 거절
+            val answerPi = PendingIntent.getActivity(this, 11, Intent(this, InCallActivity::class.java)
+                .putExtra("act", "answer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl)
+            val rejectPi = PendingIntent.getBroadcast(this, 12, Intent(this, CallActionReceiver::class.java).setAction("pb.reject"), fl)
             val num = Util.number(call)
             nm.notify(1, NotificationCompat.Builder(this, "call_ring")
                 .setSmallIcon(android.R.drawable.sym_call_incoming)
                 .setContentTitle("수신 전화").setContentText(Util.contactName(this, num) ?: num)
                 .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setSilent(true)
+                .addAction(0, "받기", answerPi).addAction(0, "거절", rejectPi)
                 .setFullScreenIntent(pi, true).setOngoing(true).build())
         }
         try { startActivity(ui) } catch (e: Exception) {}
@@ -121,5 +129,12 @@ class CallService : InCallService() {
         try { ringtone?.stop() } catch (e: Exception) {}
         ringtone = null
         try { vibrator()?.cancel() } catch (e: Exception) {}
+    }
+}
+
+/** 수신 알림의 '거절' 버튼 */
+class CallActionReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == "pb.reject") try { CallHolder.ringing?.reject(false, null) } catch (e: Exception) {}
     }
 }

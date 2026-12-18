@@ -34,6 +34,9 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 .sopt{display:flex;gap:10px;margin:2px 4px 8px 32px}.sopt[hidden]{display:none}
 .sopt label{flex:1;font-size:13px;color:var(--t2);display:flex;flex-direction:column;gap:4px}
 .sopt select{background:var(--s);border:1px solid var(--bd);border-radius:10px;padding:10px;color:var(--tx);font-size:15px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:8px}
+.pick span{color:var(--t2);font-size:13px;text-align:right}
+.vol{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2);margin-bottom:6px}.vol input{flex:1}
 .hint{font-size:12px;color:var(--t2);margin:0 4px 6px}.hint[hidden]{display:none}
 .warn{background:#b8741a;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
 .ana{width:150px;height:150px;display:block;margin:6px auto 10px}
@@ -82,12 +85,17 @@ function alarm(){mark('alarm');AL=J(A.alarmList()).sort((x,y)=>x.h*60+x.m-(y.h*6
  v.innerHTML=(A.exactOk&&!A.exactOk()?'<div class="warn" data-act="exact">⚠️ 정확한 알람 권한이 꺼져 있어요. 눌러서 허용해 주세요.</div>':'')+
  `<div class="top"><span class="nx">${nx?left(nx)+' 후에 알람이 울립니다':'설정된 알람 없음'}</span><button class="add" data-act="aedit">＋ 알람 추가</button></div>`+
  (AL.map(a=>`<div class="row" data-act="aedit" data-n="${a.id}"><div><div class="big${a.on?'':' off'}">${ap(a.h,a.m)}</div><small>${esc(a.label||'')}${a.label?' · ':''}${dsum(a)}</small></div><span class="sw${a.on?' on':''}" data-act="atog" data-n="${a.id}"><i></i></span></div>`).join('')||'<p class="em">알람이 없어요</p>')}
-function aedit(id){const a=AL.find(x=>x.id==id)||{id:0,h:7,m:0,days:[],on:true,label:'',sound:true,vib:true,snooze:true,snoozeMin:5,snoozeMax:3};E=JSON.parse(JSON.stringify(a));E.days=E.days||[];
+function aedit(id){const a=AL.find(x=>x.id==id)||{id:0,h:7,m:0,days:[],on:true,label:'',sound:true,vib:true,snooze:true,snoozeMin:5,snoozeMax:3,soundUri:'',soundName:'',vol:100,rise:false};E=JSON.parse(JSON.stringify(a));E.days=E.days||[];
  v.innerHTML=`<div class="top"><b>${a.id?'알람 편집':'알람 추가'}</b></div><input id="at" type="time" class="tm" value="${pad(a.h)}:${pad(a.m)}">
  <div class="chips">${DN.map((n,i)=>`<button data-act="aday" data-n="${i}" class="${E.days.includes(i)?'on':''}">${n}</button>`).join('')}</div>
  <div class="frm"><input id="al" placeholder="알람 이름" value="${esc(a.label)}"></div>
  <label class="chk"><input type="checkbox" id="asd" ${a.sound!==false?'checked':''} onchange="svHint()"> 소리</label>
  <label class="chk"><input type="checkbox" id="av" ${a.vib!==false?'checked':''} onchange="svHint()"> 진동</label>
+ <div id="sdopt" ${a.sound===false?'hidden':''}>
+  <div class="pick" data-act="asound"><b>🎵 알람음</b><span id="sname">${esc(a.soundName||'기본 알람음')} ›</span></div>
+  <label class="vol">🔉 크기 <input type="range" id="avol" min="10" max="100" step="10" value="${a.vol||100}"><span id="avl">${a.vol||100}%</span></label>
+  <label class="chk"><input type="checkbox" id="arise" ${a.rise?'checked':''}> 점점 커지는 소리</label>
+ </div>
  <p class="hint" id="svh" ${a.sound===false&&a.vib===false?'':'hidden'}>소리·진동이 모두 꺼져 있으면 알림 화면만 표시돼요.</p>
  <label class="chk"><input type="checkbox" id="as" ${a.snooze!==false?'checked':''} onchange="$('#sopt').hidden=!this.checked"> 다시 알림</label>
  <div class="sopt" id="sopt" ${a.snooze===false?'hidden':''}>
@@ -95,9 +103,10 @@ function aedit(id){const a=AL.find(x=>x.id==id)||{id:0,h:7,m:0,days:[],on:true,l
   <label>횟수<select id="sc">${opt([1,2,3,5,10],a.snoozeMax||3,'회')}</select></label></div>
  <div class="act"><button data-act="asave">💾</button>${a.id?`<button data-act="adel" data-n="${a.id}">🗑️</button>`:''}<button data-act="alarm">✖</button></div>`}
 const opt=(L,cur,u)=>(L.includes(cur)?L:[...L,cur].sort((x,y)=>x-y)).map(n=>`<option value="${n}"${n==cur?' selected':''}>${n}${u}</option>`).join('');
-function svHint(){$('#svh').hidden=$('#asd').checked||$('#av').checked}
+function svHint(){$('#svh').hidden=$('#asd').checked||$('#av').checked;$('#sdopt').hidden=!$('#asd').checked}
+function onSoundPicked(u,t){E.soundUri=u;E.soundName=u?t:'';const e=$('#sname');if(e)e.textContent=(t||'기본 알람음')+' ›'}
 function asave(){const[h,m]=($('#at').value||'07:00').split(':').map(Number);
- Object.assign(E,{h,m,days:E.days.slice().sort(),label:$('#al').value.trim(),sound:$('#asd').checked,vib:$('#av').checked,snooze:$('#as').checked,snoozeMin:+$('#sm').value||5,snoozeMax:+$('#sc').value||3,on:true});
+ Object.assign(E,{h,m,days:E.days.slice().sort(),label:$('#al').value.trim(),sound:$('#asd').checked,vol:+$('#avol').value||100,rise:$('#arise').checked,vib:$('#av').checked,snooze:$('#as').checked,snoozeMin:+$('#sm').value||5,snoozeMax:+$('#sc').value||3,on:true});
  if(A.alarmSave(JSON.stringify(E))==='0')alert('알람 저장 실패');alarm()}
 function atog(id){const a=AL.find(x=>x.id==id);if(!a)return;a.on=!a.on;A.alarmSave(JSON.stringify(a));alarm()}
 
@@ -166,9 +175,10 @@ function tpre(m){$('#th').value=m>=60?Math.floor(m/60):'';$('#tmn').value=m%60||
 /* ───── 공통 ───── */
 const ACT={alarm,aedit:n=>aedit(n),atog:n=>atog(n),asave,adel:n=>{if(confirm('이 알람을 삭제할까요?')){A.alarmDelete(n);alarm()}},
  aday:(n,r)=>{n=+n;const i=E.days.indexOf(n);i<0?E.days.push(n):E.days.splice(i,1);r.classList.toggle('on')},
- exact:()=>A.exactSettings&&A.exactSettings(),
+ exact:()=>A.exactSettings&&A.exactSettings(),asound:()=>A.pickSound&&A.pickSound(E.soundUri||''),
  wpick:()=>wpick(),wback:world,wadd:n=>{const L=LS('pb_wc',['Asia/Seoul']);L.push(n);SV('pb_wc',L);world()},wdel:n=>{SV('pb_wc',LS('pb_wc',[]).filter(z=>z!==n));world()},
  swgo,swlap,tstart,ttog:n=>ttog(n),tadd:n=>tadd(n),treset:n=>treset(n),tdel:n=>tdel(n),tpre:n=>tpre(+n)};
+v.oninput=e=>{if(e.target.id==='avol')$('#avl').textContent=e.target.value+'%'};
 v.onclick=e=>{const r=e.target.closest('[data-act]');if(!r)return;const f=ACT[r.dataset.act];f&&f(r.dataset.n,r)};
 const TABS={alarm,world,sw,timer};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>TABS[b.dataset.t]());

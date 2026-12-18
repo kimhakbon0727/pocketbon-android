@@ -25,6 +25,9 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .b{max-width:78%;padding:9px 12px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-break:break-word}.b small{display:block;font-size:10px;opacity:.6;margin-top:3px}.b img{display:block;max-width:100%;border-radius:10px;margin:4px 0;min-height:60px;background:var(--s)}
 .in{background:var(--s2);align-self:flex-start}.out{background:var(--ac);color:#fff;align-self:flex-end}
+.who{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.who>div{min-width:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ac);color:#fff;font-style:normal;font-weight:600;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
 .bd{background:var(--ac);color:#fff;border-radius:10px;font-style:normal;font-size:11px;padding:1px 7px;margin-left:6px;vertical-align:middle}
 .row.un small{color:var(--tx);font-weight:600}
 .cmp{display:flex;gap:8px;margin-top:8px}.cmp button{background:var(--ac);color:#fff;border:0;border-radius:20px;padding:0 16px}
@@ -34,7 +37,7 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 <div id="v"></div>
 <nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button></nav>
 <script>
-const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,markRead:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
+const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,photo:()=>'',markRead:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
 const v=document.getElementById('v'),$=s=>document.querySelector(s);
 const J=s=>{try{return JSON.parse(s)}catch(e){return []}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -43,12 +46,19 @@ const tail=n=>String(n).replace(/\D/g,'').slice(-8)||n;
 let num='',cur='',names={},UN={},chatN=0;
 
 const nm=n=>names[tail(n)]||n;
-const row=(t,s,r,act,n)=>`<div class="row" data-act="${act}" data-n="${esc(n)}"><div><b>${esc(t)}</b><small>${esc(s)}</small></div><span>${esc(r)}</span></div>`;
+const ini=t=>{const c=[...String(t||'')].find(x=>/[\p{L}]/u.test(x));return c?c.toUpperCase():'👤'};
+const av=(t,num)=>`<i class="av" data-ph="${esc(num||'')}">${esc(ini(t))}</i>`;
+/* 화면에 보이는 연락처 사진만 불러온다 (연락처가 많아도 느려지지 않게) */
+const PH={};
+const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const n=e.target.dataset.ph;if(!n)return;
+ if(!(n in PH))PH[n]=A.photo(n)||'';if(PH[n])e.target.innerHTML='<img src="'+PH[n]+'" alt="">'}),{root:null,rootMargin:'200px'}):null;
+const photos=()=>io&&document.querySelectorAll('.av[data-ph]').forEach(e=>io.observe(e));
+const row=(t,s,r,act,n,ph)=>`<div class="row" data-act="${act}" data-n="${esc(n)}"><div class="who">${av(t,ph)}<div><b>${esc(t)}</b><small>${esc(s)}</small></div></div><span>${esc(r)}</span></div>`;
 const mark=t=>document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
 function dial(){mark('dial');v.innerHTML=`<div id="num">${esc(num)||'&nbsp;'}</div><div class="pad">${'123456789*0#'.split('').map(k=>`<button onclick="num+='${k}';$('#num').textContent=num">${k}</button>`).join('')}</div><div class="act"><button onclick="num=num.slice(0,-1);dial()">⌫</button><button class="go" onclick="call(num)">📞</button><button onclick="chat(num)">💬</button></div>`}
 function call(n){if(n)A.call(n)}
 function log(){mark('log');const L=J(A.callLog());
- v.innerHTML=(L.length?'<div class="top"><span></span><button class="add" data-act="clog">전체 삭제</button></div>':'')+L.map(c=>`<div class="row" data-act="call" data-n="${esc(c.number)}"><div><b>${esc(c.name||nm(c.number))}</b><small>${['','수신','발신','부재중','음성','거절'][c.type]||''} · ${fmt(c.date)}</small></div><span>📞</span><span class="x" data-act="dcall" data-id="${esc(c.id)}">🗑️</span></div>`).join('')||'<p class="em">통화 기록 없음</p>'}
+ v.innerHTML=(L.length?'<div class="top"><span></span><button class="add" data-act="clog">전체 삭제</button></div>':'')+L.map(c=>`<div class="row" data-act="call" data-n="${esc(c.number)}"><div class="who">${av(c.name||nm(c.number),c.number)}<div><b>${esc(c.name||nm(c.number))}</b><small>${['','수신','발신','부재중','음성','거절'][c.type]||''} · ${fmt(c.date)}</small></div></div><span>📞</span><span class="x" data-act="dcall" data-id="${esc(c.id)}">🗑️</span></div>`).join('')||'<p class="em">통화 기록 없음</p>';photos()}
 let C=[],TH=[],ALL=[],fav=null;
 function ppl(){mark('ppl');C=J(A.contacts());if(fav===null)fav=C.some(c=>c.star==1);
  v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호 검색" oninput="plist(this.value)"><button class="add" onclick="cedit()">＋ 연락처 추가</button></div><div class="tabs"><button data-act="tfav">★ 즐겨찾기</button><button data-act="tall">전체</button></div><div id="pl"></div>`;plist('')}
@@ -56,7 +66,7 @@ function setFav(b){fav=b;plist($('#q').value)}
 function plist(q){q=q.trim().toLowerCase();const d=q.replace(/\D/g,'');
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',(b.dataset.act==='tfav')===fav));
  const L=C.filter(c=>q?(c.name.toLowerCase().includes(q)||(d&&c.number.replace(/\D/g,'').includes(d))):(!fav||c.star==1));
- $('#pl').innerHTML=L.map(c=>row(c.name,c.number,'✏️','cedit',c.did)).join('')||'<p class="em">'+(fav&&!q?'즐겨찾기한 연락처 없음 — 전체를 눌러 보세요':'연락처 없음')+'</p>'}
+ $('#pl').innerHTML=L.map(c=>row(c.name,c.number,'✏️','cedit',c.did,c.number)).join('')||'<p class="em">'+(fav&&!q?'즐겨찾기한 연락처 없음 — 전체를 눌러 보세요':'연락처 없음')+'</p>';photos()}
 function cedit(did){const c=C.find(x=>String(x.did)===String(did))||{name:'',number:'',cid:'',did:''};
  v.innerHTML=`<div class="top"><b>${c.did?'연락처 편집':'연락처 추가'}</b></div><div class="frm"><input id="cn" placeholder="이름" value="${esc(c.name)}"><input id="cp" type="tel" placeholder="전화번호" value="${esc(c.number)}"></div><div class="act"><button onclick="csave('${c.cid}','${c.did}')">💾</button>${c.did?`<button onclick="cstar('${c.cid}','${c.did}',${c.star==1?0:1})">${c.star==1?'★':'☆'}</button><button data-act="call" data-n="${esc(c.number)}">📞</button><button data-act="chat" data-n="${esc(c.number)}">💬</button><button onclick="cdel('${c.cid}')">🗑️</button>`:''}<button onclick="ppl()">✖</button></div>`}
 function loadNames(){names={};J(A.contacts()).forEach(c=>names[tail(c.number)]=c.name)}
@@ -68,7 +78,7 @@ function sms(){mark('sms');const seen={};TH=[];ALL=J(A.sms()).concat(J(A.mmsList
  v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호·내용 검색" oninput="slist(this.value)"><button onclick="chat('')">✉️</button></div><div id="sl"></div>`;slist('')}
 function slist(q){q=q.trim().toLowerCase();
  const L=q?ALL.filter(m=>nm(m.address).toLowerCase().includes(q)||m.address.includes(q)||m.body.toLowerCase().includes(q)).slice(0,100):TH;
- $('#sl').innerHTML=L.map(m=>{const u=UN[tail(m.address)]||0;return`<div class="row${u?' un':''}" data-act="chat" data-n="${esc(m.address)}"><div><b>${esc(nm(m.address))}</b>${u?`<i class="bd">${u}</i>`:''}<small>${esc(m.body.slice(0,40))}</small></div><span>${fmt(m.date)}</span><span class="x" data-act="dconv" data-n="${esc(m.address)}">🗑️</span></div>`}).join('')||'<p class="em">문자 없음</p>'}
+ $('#sl').innerHTML=L.map(m=>{const u=UN[tail(m.address)]||0;return`<div class="row${u?' un':''}" data-act="chat" data-n="${esc(m.address)}"><div class="who">${av(nm(m.address),m.address)}<div><b>${esc(nm(m.address))}</b>${u?`<i class="bd">${u}</i>`:''}<small>${esc(m.body.slice(0,40))}</small></div></div><span>${fmt(m.date)}</span><span class="x" data-act="dconv" data-n="${esc(m.address)}">🗑️</span></div>`}).join('')||'<p class="em">문자 없음</p>';photos()}
 function chat(n){mark('sms');cur=n;if(n)A.markRead(n);const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))).sort((x,y)=>x.date-y.date):[];
  v.innerHTML=`<div class="top">${n?`<b>${esc(nm(n))}</b><button data-act="call" data-n="${esc(n)}">📞</button>`:`<input id="to" placeholder="받는 번호">`}</div><div id="msgs">${L.map(m=>`<div class="b ${m.type==1?'in':'out'}">${esc(m.body)}${(m.imgs||[]).map(i=>`<img data-p="${esc(i)}" alt="사진">`).join('')}<small>${fmt(m.date)} <span class="x" data-act="dmsg" data-id="${esc(m.id)}" data-mms="${m.mms?1:0}">🗑️</span></small></div>`).join('')}</div><div class="cmp"><input id="tx" placeholder="메시지"><button onclick="send()">보내기</button></div>`;
  chatN=L.length;const m=$('#msgs');m.scrollTop=m.scrollHeight;

@@ -135,7 +135,7 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun sms(): String = q(Telephony.Sms.CONTENT_URI, smsCols, null, null, "date DESC", 1000) { smsMap(it) }
 
     @JavascriptInterface fun conv(n: String): String {
-        val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+        val tail = Util.tail(n)
         return q(Telephony.Sms.CONTENT_URI, smsCols, "address LIKE ?", arrayOf("%$tail"), "date ASC", 2000) { smsMap(it) }
     }
 
@@ -219,7 +219,7 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun markRead(n: String): Boolean {
         if (n.isEmpty()) return false
         var ok = false
-        val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+        val tail = Util.tail(n)
         val addrs = HashSet<String>().apply { add(n) }
         try {
             a.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS),
@@ -242,6 +242,24 @@ class Bridge(private val a: MainActivity) {
         return ok
     }
 
+    private val photos = HashMap<String, String>()
+
+    /** 연락처 사진(작게 줄인 data URL). 사진이 없으면 빈 문자열 */
+    @JavascriptInterface fun photo(number: String): String {
+        val k = Util.tail(number)
+        photos[k]?.let { return it }
+        val r = try {
+            Util.photo(a, number)?.let { b ->
+                val s = Bitmap.createScaledBitmap(b, 96, 96, true)
+                val bo = ByteArrayOutputStream()
+                s.compress(Bitmap.CompressFormat.JPEG, 80, bo)
+                "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP)
+            } ?: ""
+        } catch (e: Exception) { "" }
+        photos[k] = r
+        return r
+    }
+
     @JavascriptInterface fun deleteCall(id: String): Boolean = try {
         a.contentResolver.delete(CallLog.Calls.CONTENT_URI, "_id=?", arrayOf(id)) > 0
     } catch (e: Exception) { false }
@@ -257,7 +275,7 @@ class Bridge(private val a: MainActivity) {
     } catch (e: Exception) { false }
 
     @JavascriptInterface fun deleteConv(n: String): Boolean = try {
-        val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+        val tail = Util.tail(n)
         a.contentResolver.delete(Telephony.Sms.CONTENT_URI, "address LIKE ?", arrayOf("%$tail"))
         try {
             val tid = Telephony.Threads.getOrCreateThreadId(a, n)
@@ -313,6 +331,8 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun timerCancel(id: String) {
         try { val n = id.toInt(); ClockStore.removeTimer(a, n); Clock.cancel(a, 100000 + n) } catch (e: Exception) {}
     }
+
+    @JavascriptInterface fun pickSound(cur: String) { a.runOnUiThread { a.pickRingtone(cur) } }
 
     @JavascriptInterface fun exactOk(): Boolean =
         android.os.Build.VERSION.SDK_INT < 31 || a.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()

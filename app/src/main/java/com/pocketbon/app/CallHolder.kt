@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
@@ -39,6 +41,19 @@ object Util {
     @Suppress("DEPRECATION")
     fun smsManager(c: Context): SmsManager =
         if (Build.VERSION.SDK_INT >= 31) c.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+
+    /** 번호 비교용: 숫자만 남겨 뒤 8자리 (+82 / 010 같은 표기 차이를 무시) */
+    fun tail(n: String): String = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+
+    /** 연락처 사진 (없으면 null) */
+    fun photo(c: Context, number: String): Bitmap? = try {
+        if (number.isEmpty()) null else {
+            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            val p = c.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            if (p == null) null else c.contentResolver.openInputStream(Uri.parse(p))?.use { BitmapFactory.decodeStream(it) }
+        }
+    } catch (e: Exception) { null }
 
     fun number(c: Call): String = c.details.handle?.schemeSpecificPart ?: ""
 
