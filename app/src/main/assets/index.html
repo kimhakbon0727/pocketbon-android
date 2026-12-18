@@ -1329,6 +1329,14 @@
         </div>
         <div class="settings-row-arrow">›</div>
       </div>
+      <div class="settings-row" onclick="toggleAutoBackup()">
+        <div class="settings-row-icon">🔄</div>
+        <div class="settings-row-info">
+          <div class="settings-row-label">자동 백업</div>
+          <div class="settings-row-desc" id="auto-backup-desc"></div>
+        </div>
+        <div class="settings-row-arrow" id="auto-backup-state"></div>
+      </div>
       <div class="settings-row" onclick="document.getElementById('restore-input').click()">
         <div class="settings-row-icon">📂</div>
         <div class="settings-row-info">
@@ -1794,7 +1802,7 @@ function switchTab(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   renderTabBar();
-  if (id === 'settings') renderTabSettings();
+  if (id === 'settings') { renderTabSettings(); renderAutoBackup(); }
   if (id === 'home') { renderHomeGrid(); renderBookmarks(); renderSearch(); }
   if (id === 'calendar') renderCal();
   if (id === 'dday') renderDdays();
@@ -2969,7 +2977,7 @@ function closeModal(id) {
   document.getElementById(id).style.display = 'none';
 }
 
-function backupData() {
+function buildBackup() {
   const backup = { version: 2, date: new Date().toISOString(), data: {}, prefs: {} };
   let hasData = false;
   BACKUP_KEYS.forEach(k => {
@@ -2982,21 +2990,79 @@ function backupData() {
     const k = localStorage.key(i);
     if (k && k.startsWith('pb-')) { backup.prefs[k] = localStorage.getItem(k); hasData = true; }
   }
-  if (!hasData) { showToast('💡 저장된 데이터가 없어요'); return; }
+  return hasData ? backup : null;
+}
 
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+function backupFileName() {
   const dateStr = new Date().toLocaleDateString('ko-KR').replace(/\. /g,'-').replace('.','');
-  a.href = url; a.download = 'pocketbon-backup-' + dateStr + '.json';
+  return 'pocketbon-backup-' + dateStr + '.json';
+}
+
+function backupData() {
+  const backup = buildBackup();
+  if (!backup) { showToast('💡 저장된 데이터가 없어요'); return; }
+  const text = JSON.stringify(backup, null, 2);
   if (window.Android && Android.saveFile) {
-    const okSave = Android.saveFile('pocketbon-backup-' + dateStr + '.json', JSON.stringify(backup, null, 2));
+    const okSave = Android.saveFile(backupFileName(), text);
     showToast(okSave ? '✅ 다운로드 폴더에 백업 파일이 저장됐어요!' : '❌ 백업 저장에 실패했어요');
     return;
   }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = backupFileName();
   a.click();
   URL.revokeObjectURL(url);
   showToast('✅ 백업 파일이 저장됐어요!');
+}
+
+// ===== 자동 백업: 데이터가 저장될 때마다 오늘 날짜 백업 파일을 덮어쓰기(없으면 새로 만들기) =====
+let autoBackupTimer = null;
+let restoringNow = false;
+function autoBackupOn() { return localStorage.getItem('pb-auto-backup') !== '0'; }
+
+function runAutoBackup() {
+  const backup = buildBackup();
+  if (!backup) return;
+  try {
+    const ok = Android.saveFile(backupFileName(), JSON.stringify(backup, null, 2));
+    if (ok) localStorage.setItem('pb-auto-backup-last', new Date().toLocaleString('ko-KR'));
+  } catch (e) {}
+}
+
+function scheduleAutoBackup() {
+  if (!(window.Android && Android.saveFile) || restoringNow || !autoBackupOn()) return;
+  clearTimeout(autoBackupTimer);
+  autoBackupTimer = setTimeout(runAutoBackup, 3000);
+}
+
+(function () {
+  const setItem = Storage.prototype.setItem;
+  const removeItem = Storage.prototype.removeItem;
+  const hit = k => BACKUP_KEYS.includes(k) || (typeof k === 'string' && k.startsWith('pb-') && !k.startsWith('pb-auto-backup'));
+  Storage.prototype.setItem = function (k, v) {
+    setItem.call(this, k, v);
+    if (this === localStorage && hit(k)) scheduleAutoBackup();
+  };
+  Storage.prototype.removeItem = function (k) {
+    removeItem.call(this, k);
+    if (this === localStorage && hit(k)) scheduleAutoBackup();
+  };
+})();
+
+function renderAutoBackup() {
+  const on = autoBackupOn(), last = localStorage.getItem('pb-auto-backup-last');
+  const d = document.getElementById('auto-backup-desc'), st = document.getElementById('auto-backup-state');
+  if (!d || !st) return;
+  const avail = !!(window.Android && Android.saveFile);
+  d.textContent = !avail ? '앱에서만 사용할 수 있어요'
+    : (on ? '저장·수정할 때마다 오늘 날짜 파일에 덮어써요' + (last ? ' (마지막: ' + last + ')' : '') : '꺼져 있어요');
+  st.textContent = on ? 'ON' : 'OFF';
+}
+
+function toggleAutoBackup() {
+  localStorage.setItem('pb-auto-backup', autoBackupOn() ? '0' : '1');
+  renderAutoBackup();
+  if (autoBackupOn()) scheduleAutoBackup();
 }
 
 let pendingRestoreData = null;
@@ -3041,6 +3107,8 @@ function restoreData(e) {
 
 function doRestore() {
   if (!pendingRestoreData) return;
+  restoringNow = true;
+  clearTimeout(autoBackupTimer);
   const d = pendingRestoreData.data;
   BACKUP_KEYS.forEach(k => {
     if (d[k] !== undefined) localStorage.setItem(k, JSON.stringify(d[k]));

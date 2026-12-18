@@ -99,14 +99,32 @@ class Bridge(private val a: MainActivity) {
         a.contentResolver.delete(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, cid.toLong()), null, null) > 0
     } catch (e: Exception) { false }
 
-    /** 백업 파일을 다운로드 폴더에 저장 */
+    /** 백업 파일을 다운로드 폴더에 저장 (같은 이름이 있으면 덮어쓰고, 없으면 새로 만듦) */
     @JavascriptInterface fun saveFile(name: String, text: String): Boolean = try {
-        val v = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/json")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        val bytes = text.toByteArray()
+        val col = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        var found: Uri? = null
+        a.contentResolver.query(col, arrayOf(MediaStore.Downloads._ID),
+            MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + " LIKE ?",
+            arrayOf(name, Environment.DIRECTORY_DOWNLOADS + "%"), null)?.use { c ->
+            if (c.moveToFirst()) found = ContentUris.withAppendedId(col, c.getLong(0))
         }
-        val uri = a.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
-        a.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
+        var done = false
+        val old = found
+        if (old != null) {
+            try {
+                a.contentResolver.openOutputStream(old, "wt")?.use { it.write(bytes) }
+                done = true
+            } catch (e: Exception) {}
+        }
+        if (!done) {
+            val v = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = a.contentResolver.insert(col, v)!!
+            a.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+        }
         true
     } catch (e: Exception) { false }
 
