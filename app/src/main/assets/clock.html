@@ -108,10 +108,11 @@ function world(){mark('world');const L=LS('pb_wc',['Asia/Seoul']);
  v.innerHTML=anaSvg+`<div class="top"><span class="nx">${esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'')}</span><button class="add" data-act="wpick">＋ 도시 추가</button></div>`+
  (L.map(tz=>`<div class="row"><div><b>${esc(cname(tz))}</b></div><div class="wt" data-tz="${esc(tz)}"></div><span class="x" data-act="wdel" data-n="${esc(tz)}">🗑️</span></div>`).join('')||'<p class="em">도시를 추가해 보세요</p>');
  wtick();tick=setInterval(wtick,1000)}
-function wpick(q=''){mark('world');const L=LS('pb_wc',['Asia/Seoul']);
- v.innerHTML=`<div class="top"><input class="sch" id="wq" placeholder="🔍 도시 검색" value="${esc(q)}" oninput="wpick(this.value)"><button data-act="wback">✖</button></div>`+
- CITIES.filter(c=>!L.includes(c[1])&&c[0].includes(q.trim())).map(c=>`<div class="row" data-act="wadd" data-n="${c[1]}"><b>${c[0]}</b><span class="nx">${c[1].split('/')[0]}</span></div>`).join('');
- const i=$('#wq');i.focus();i.setSelectionRange(q.length,q.length)}
+function wpick(){mark('world');
+ v.innerHTML=`<div class="top"><input class="sch" id="wq" placeholder="🔍 도시 검색" oninput="wlist(this.value)"><button data-act="wback">✖</button></div><div id="wl"></div>`;
+ wlist('');$('#wq').focus()}
+function wlist(q){const L=LS('pb_wc',['Asia/Seoul']);q=q.trim();
+ $('#wl').innerHTML=CITIES.filter(c=>!L.includes(c[1])&&c[0].includes(q)).map(c=>`<div class="row" data-act="wadd" data-n="${c[1]}"><b>${c[0]}</b><span class="nx">${c[1].split('/')[0]}</span></div>`).join('')||'<p class="em">검색 결과 없음</p>'}
 
 /* ───── 스톱워치 ───── */
 const sf=ms=>{const h=Math.floor(ms/36e5);return(h?h+':':'')+pad(Math.floor(ms/6e4)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(Math.floor(ms/10)%100)};
