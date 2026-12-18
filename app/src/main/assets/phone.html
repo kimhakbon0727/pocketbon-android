@@ -25,6 +25,8 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .b{max-width:78%;padding:9px 12px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-break:break-word}.b small{display:block;font-size:10px;opacity:.6;margin-top:3px}.b img{display:block;max-width:100%;border-radius:10px;margin:4px 0;min-height:60px;background:var(--s)}
 .in{background:var(--s2);align-self:flex-start}.out{background:var(--ac);color:#fff;align-self:flex-end}
+.bd{background:var(--ac);color:#fff;border-radius:10px;font-style:normal;font-size:11px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.row.un small{color:var(--tx);font-weight:600}
 .cmp{display:flex;gap:8px;margin-top:8px}.cmp button{background:var(--ac);color:#fff;border:0;border-radius:20px;padding:0 16px}
 .frm{display:flex;flex-direction:column;gap:10px;margin:14px 0}.frm input{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;color:var(--tx);font-size:16px}
 </style></head><body>
@@ -32,13 +34,13 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 <div id="v"></div>
 <nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button></nav>
 <script>
-const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
+const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,markRead:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
 const v=document.getElementById('v'),$=s=>document.querySelector(s);
 const J=s=>{try{return JSON.parse(s)}catch(e){return []}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const tail=n=>String(n).replace(/\D/g,'').slice(-8)||n;
-let num='',cur='',names={};
+let num='',cur='',names={},UN={},chatN=0;
 
 const nm=n=>names[tail(n)]||n;
 const row=(t,s,r,act,n)=>`<div class="row" data-act="${act}" data-n="${esc(n)}"><div><b>${esc(t)}</b><small>${esc(s)}</small></div><span>${esc(r)}</span></div>`;
@@ -62,14 +64,14 @@ function csave(cid,did){const n=$('#cn').value.trim(),p=$('#cp').value.trim();if
  if(did?A.editContact(cid,did,n,p):A.addContact(n,p)){loadNames();ppl()}else alert('저장 실패: 연락처 쓰기 권한을 확인하세요')}
 function cstar(cid,did,on){if(A.setStar(cid,!!on)){C=J(A.contacts());cedit(did)}else alert('변경 실패: 연락처 쓰기 권한을 확인하세요')}
 function cdel(cid){if(!confirm('이 연락처를 삭제할까요?'))return;if(A.deleteContact(cid)){loadNames();ppl()}else alert('삭제 실패')}
-function sms(){mark('sms');const seen={};TH=[];ALL=J(A.sms()).concat(J(A.mmsList()).filter(m=>m.address)).sort((x,y)=>y.date-x.date);ALL.forEach(m=>{const k=tail(m.address);if(!seen[k]){seen[k]=1;TH.push(m)}});
+function sms(){mark('sms');const seen={};TH=[];ALL=J(A.sms()).concat(J(A.mmsList()).filter(m=>m.address)).sort((x,y)=>y.date-x.date);UN={};ALL.forEach(m=>{const k=tail(m.address);if(m.type==1&&m.read===0)UN[k]=(UN[k]||0)+1;if(!seen[k]){seen[k]=1;TH.push(m)}});
  v.innerHTML=`<div class="top"><input id="q" placeholder="🔍 이름·번호·내용 검색" oninput="slist(this.value)"><button onclick="chat('')">✉️</button></div><div id="sl"></div>`;slist('')}
 function slist(q){q=q.trim().toLowerCase();
  const L=q?ALL.filter(m=>nm(m.address).toLowerCase().includes(q)||m.address.includes(q)||m.body.toLowerCase().includes(q)).slice(0,100):TH;
- $('#sl').innerHTML=L.map(m=>`<div class="row" data-act="chat" data-n="${esc(m.address)}"><div><b>${esc(nm(m.address))}</b><small>${esc(m.body.slice(0,40))}</small></div><span>${fmt(m.date)}</span><span class="x" data-act="dconv" data-n="${esc(m.address)}">🗑️</span></div>`).join('')||'<p class="em">문자 없음</p>'}
-function chat(n){mark('sms');cur=n;const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))).sort((x,y)=>x.date-y.date):[];
+ $('#sl').innerHTML=L.map(m=>{const u=UN[tail(m.address)]||0;return`<div class="row${u?' un':''}" data-act="chat" data-n="${esc(m.address)}"><div><b>${esc(nm(m.address))}</b>${u?`<i class="bd">${u}</i>`:''}<small>${esc(m.body.slice(0,40))}</small></div><span>${fmt(m.date)}</span><span class="x" data-act="dconv" data-n="${esc(m.address)}">🗑️</span></div>`}).join('')||'<p class="em">문자 없음</p>'}
+function chat(n){mark('sms');cur=n;if(n)A.markRead(n);const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))).sort((x,y)=>x.date-y.date):[];
  v.innerHTML=`<div class="top">${n?`<b>${esc(nm(n))}</b><button data-act="call" data-n="${esc(n)}">📞</button>`:`<input id="to" placeholder="받는 번호">`}</div><div id="msgs">${L.map(m=>`<div class="b ${m.type==1?'in':'out'}">${esc(m.body)}${(m.imgs||[]).map(i=>`<img data-p="${esc(i)}" alt="사진">`).join('')}<small>${fmt(m.date)} <span class="x" data-act="dmsg" data-id="${esc(m.id)}" data-mms="${m.mms?1:0}">🗑️</span></small></div>`).join('')}</div><div class="cmp"><input id="tx" placeholder="메시지"><button onclick="send()">보내기</button></div>`;
- const m=$('#msgs');m.scrollTop=m.scrollHeight;
+ chatN=L.length;const m=$('#msgs');m.scrollTop=m.scrollHeight;
  document.querySelectorAll('img[data-p]').forEach((im,i)=>setTimeout(()=>{im.src=A.mmsImg(im.dataset.p)},i*40))}
 function zoom(s){if(!s)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:9';o.innerHTML='<img src="'+s+'" style="max-width:100%;max-height:100%">';o.onclick=()=>o.remove();document.body.appendChild(o)}
 function send(){const to=cur||$('#to').value.trim(),t=$('#tx').value;if(!to||!t)return;
@@ -81,6 +83,10 @@ v.onclick=e=>{if(e.target.matches('img[data-p]')){zoom(e.target.getAttribute('sr
  dmsg:()=>{if(confirm('이 메시지를 삭제할까요?')){if(A.deleteMsg(d.id,d.mms==='1'))chat(cur);else alert('삭제 실패: 기본 문자앱 설정을 확인하세요')}}})[d.act]?.()};
 const tabs={dial,log,ppl,sms};document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tabs[b.dataset.t]());
 function refreshDef(){const d=J(A.isDefault());$('#def').style.display=(d.dialer&&d.sms)?'none':'block'}
+/* 대화방을 연 채로 앱에 돌아왔을 때: 새 문자가 와 있으면 다시 그리고(쓰던 글은 유지) 읽음 처리 */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!cur||!$('#msgs'))return;
+ const n=J(A.conv(cur)).length+J(A.mmsConv(cur)).length;
+ if(n!==chatN){const t=$('#tx')?.value||'';chat(cur);$('#tx').value=t}else A.markRead(cur)});
 window.onRolesChanged=refreshDef;$('#def').onclick=()=>A.requestDefaults();refreshDef();
 loadNames();
 const h=decodeURIComponent(location.hash.slice(1));

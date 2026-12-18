@@ -128,9 +128,9 @@ class Bridge(private val a: MainActivity) {
         true
     } catch (e: Exception) { false }
 
-    private val smsCols = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms._ID)
+    private val smsCols = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms._ID, Telephony.Sms.READ)
     private fun smsMap(c: Cursor) = JSONObject().put("address", c.getString(0) ?: "").put("body", c.getString(1) ?: "")
-        .put("date", c.getLong(2)).put("type", c.getInt(3)).put("id", c.getLong(4).toString())
+        .put("date", c.getLong(2)).put("type", c.getInt(3)).put("id", c.getLong(4).toString()).put("read", c.getInt(5))
 
     @JavascriptInterface fun sms(): String = q(Telephony.Sms.CONTENT_URI, smsCols, null, null, "date DESC", 1000) { smsMap(it) }
 
@@ -172,7 +172,7 @@ class Bridge(private val a: MainActivity) {
         return res
     }
 
-    private val mmsCols = arrayOf("_id", "date", "msg_box")
+    private val mmsCols = arrayOf("_id", "date", "msg_box", "read")
 
     private fun mmsRow(c: Cursor): JSONObject {
         val id = c.getLong(0)
@@ -180,7 +180,7 @@ class Bridge(private val a: MainActivity) {
         val t = mmsText(id)
         val body = if (t.first.isNotEmpty()) t.first else if (t.second.length() > 0) "📷 사진" else ""
         return JSONObject().put("address", mmsAddr(id, box)).put("body", body)
-            .put("date", c.getLong(1) * 1000).put("type", if (box == 1) 1 else 2).put("mms", 1).put("imgs", t.second).put("id", id.toString())
+            .put("date", c.getLong(1) * 1000).put("type", if (box == 1) 1 else 2).put("mms", 1).put("imgs", t.second).put("id", id.toString()).put("read", c.getInt(3))
     }
 
     /** 문자 목록용: 최근 MMS */
@@ -213,6 +213,33 @@ class Bridge(private val a: MainActivity) {
         } catch (e: Exception) {
             return ""
         }
+    }
+
+    /** 대화방을 열면 그 번호의 안 읽은 문자(SMS·MMS)를 읽음으로 바꾸고, 해당 알림도 지운다 */
+    @JavascriptInterface fun markRead(n: String): Boolean {
+        if (n.isEmpty()) return false
+        var ok = false
+        val tail = n.filter { it.isDigit() }.takeLast(8).ifEmpty { n }
+        val addrs = HashSet<String>().apply { add(n) }
+        try {
+            a.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS),
+                "read=0 AND address LIKE ?", arrayOf("%$tail"), null)?.use { c ->
+                while (c.moveToNext()) c.getString(0)?.let { addrs.add(it) }
+            }
+            val v = ContentValues().apply { put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1) }
+            a.contentResolver.update(Telephony.Sms.CONTENT_URI, v, "read=0 AND address LIKE ?", arrayOf("%$tail"))
+            ok = true
+        } catch (e: Exception) {}
+        try {
+            val tid = Telephony.Threads.getOrCreateThreadId(a, n)
+            val v = ContentValues().apply { put("read", 1); put("seen", 1) }
+            a.contentResolver.update(Uri.parse("content://mms"), v, "read=0 AND thread_id=?", arrayOf(tid.toString()))
+        } catch (e: Exception) {}
+        try {
+            val nm = a.getSystemService(android.app.NotificationManager::class.java)
+            addrs.forEach { nm.cancel(it.hashCode()) }
+        } catch (e: Exception) {}
+        return ok
     }
 
     @JavascriptInterface fun deleteCall(id: String): Boolean = try {
@@ -279,7 +306,7 @@ class Bridge(private val a: MainActivity) {
             val all = ClockStore.timers(a)
             all.put(JSONObject().put("id", n).put("at", t).put("label", label))
             ClockStore.saveTimers(a, all)
-            Clock.set(a, 100000 + n, t, "timer", n, label, true, false)
+            Clock.set(a, 100000 + n, t, Ring("timer", n, label, snooze = false))
         } catch (e: Exception) {}
     }
 

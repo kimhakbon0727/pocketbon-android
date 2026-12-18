@@ -14,9 +14,25 @@ import android.telephony.SmsManager
 import androidx.core.app.NotificationCompat
 
 object CallHolder {
-    var call: Call? = null
     var service: InCallService? = null
     var onChange: (() -> Unit)? = null
+
+    /** 화면에 보여줄 통화들 (끊는 중이거나 끊긴 통화는 제외) */
+    val calls: List<Call>
+        get() = (service?.calls ?: emptyList()).filter { it.state != Call.STATE_DISCONNECTED && it.state != Call.STATE_DISCONNECTING }
+
+    /** 보여줄 순서: 걸려 오는 전화 → 통화 중 → 거는 중 → 보류 */
+    fun rank(c: Call) = when (c.state) {
+        Call.STATE_RINGING -> 0
+        Call.STATE_ACTIVE -> 1
+        Call.STATE_DIALING, Call.STATE_CONNECTING -> 2
+        Call.STATE_HOLDING -> 3
+        else -> 4
+    }
+
+    val sorted: List<Call> get() = calls.sortedBy { rank(it) }
+    val ringing: Call? get() = calls.firstOrNull { it.state == Call.STATE_RINGING }
+    val active: Call? get() = calls.firstOrNull { it.state == Call.STATE_ACTIVE }
 }
 
 object Util {
@@ -24,15 +40,19 @@ object Util {
     fun smsManager(c: Context): SmsManager =
         if (Build.VERSION.SDK_INT >= 31) c.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
 
+    fun number(c: Call): String = c.details.handle?.schemeSpecificPart ?: ""
+
     fun notifyMessage(ctx: Context, addr: String, text: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("sms", "문자", NotificationManager.IMPORTANCE_HIGH))
         val open = Intent(ctx, MainActivity::class.java).putExtra("page", "assets/phone.html#sms/" + Uri.encode(addr))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pi = PendingIntent.getActivity(ctx, addr.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // 전화가 울리는 중이면 문자 알림음은 내지 않는다 (벨소리와 겹침 방지)
+        val ringing = try { CallHolder.ringing != null } catch (e: Exception) { false }
         nm.notify(addr.hashCode(), NotificationCompat.Builder(ctx, "sms").setSmallIcon(android.R.drawable.sym_action_chat)
             .setContentTitle(contactName(ctx, addr) ?: addr).setContentText(text)
-            .setAutoCancel(true).setContentIntent(pi).build())
+            .setAutoCancel(true).setContentIntent(pi).setSilent(ringing).build())
     }
 
     fun contactName(c: Context, number: String): String? = try {

@@ -49,17 +49,42 @@ object ClockStore {
     }
 }
 
+/** 울림 한 건의 설정. 알람 예약 인텐트와 울림 서비스 사이에 extra 로 전달된다 */
+data class Ring(
+    val kind: String, val id: Int, val label: String,
+    val sound: Boolean = true, val vib: Boolean = true,
+    val snooze: Boolean = true, val snoozeMin: Int = 5, val snoozeMax: Int = 3,
+    val snoozeCount: Int = 0          // 지금까지 다시 알림을 쓴 횟수 (0 = 처음 울림)
+) {
+    /** 알람이면서 다시 알림이 켜져 있고 남은 횟수가 있을 때만 */
+    val canSnooze get() = kind == "alarm" && snooze && snoozeCount < snoozeMax
+    val remaining get() = (snoozeMax - snoozeCount).coerceAtLeast(0)
+
+    fun put(i: Intent): Intent = i.putExtra("kind", kind).putExtra("id", id).putExtra("label", label)
+        .putExtra("sound", sound).putExtra("vib", vib).putExtra("snooze", snooze)
+        .putExtra("snoozeMin", snoozeMin).putExtra("snoozeMax", snoozeMax).putExtra("snoozeCount", snoozeCount)
+
+    companion object {
+        fun from(i: Intent) = Ring(
+            i.getStringExtra("kind") ?: "alarm", i.getIntExtra("id", 0), i.getStringExtra("label") ?: "",
+            i.getBooleanExtra("sound", true), i.getBooleanExtra("vib", true), i.getBooleanExtra("snooze", true),
+            i.getIntExtra("snoozeMin", 5), i.getIntExtra("snoozeMax", 3), i.getIntExtra("snoozeCount", 0))
+
+        fun ofAlarm(o: JSONObject) = Ring("alarm", o.getInt("id"), o.optString("label"),
+            o.optBoolean("sound", true), o.optBoolean("vib", true), o.optBoolean("snooze", true),
+            o.optInt("snoozeMin", 5).coerceIn(1, 60), o.optInt("snoozeMax", 3).coerceIn(1, 99))
+    }
+}
+
 /** 예약 도우미. requestCode: 알람=id, 타이머=100000+id, 다시알림=200000+id */
 object Clock {
-    private fun pi(c: Context, code: Int, kind: String, id: Int, label: String, vib: Boolean, snooze: Boolean, snoozed: Boolean): PendingIntent =
-        PendingIntent.getBroadcast(c, code,
-            Intent(c, AlarmReceiver::class.java).putExtra("kind", kind).putExtra("id", id).putExtra("label", label)
-                .putExtra("vib", vib).putExtra("snooze", snooze).putExtra("snoozed", snoozed),
+    private fun pi(c: Context, code: Int, r: Ring): PendingIntent =
+        PendingIntent.getBroadcast(c, code, r.put(Intent(c, AlarmReceiver::class.java)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    fun set(c: Context, code: Int, at: Long, kind: String, id: Int, label: String, vib: Boolean, snooze: Boolean, snoozed: Boolean = false) {
+    fun set(c: Context, code: Int, at: Long, r: Ring) {
         val am = c.getSystemService(AlarmManager::class.java)
-        val p = pi(c, code, kind, id, label, vib, snooze, snoozed)
+        val p = pi(c, code, r)
         val show = PendingIntent.getActivity(c, 9, Intent(c, MainActivity::class.java).putExtra("page", "assets/clock.html"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try { am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), p) }
@@ -67,7 +92,7 @@ object Clock {
     }
 
     fun cancel(c: Context, code: Int) {
-        c.getSystemService(AlarmManager::class.java).cancel(pi(c, code, "alarm", 0, "", false, false, false))
+        c.getSystemService(AlarmManager::class.java).cancel(pi(c, code, Ring("alarm", 0, "")))
     }
 
     fun days(o: JSONObject): List<Int> {
@@ -89,8 +114,7 @@ object Clock {
 
     fun schedAlarm(c: Context, o: JSONObject) {
         val id = o.getInt("id")
-        set(c, id, nextAt(o.getInt("h"), o.getInt("m"), days(o)), "alarm", id,
-            o.optString("label"), o.optBoolean("vib", true), o.optBoolean("snooze", true))
+        set(c, id, nextAt(o.getInt("h"), o.getInt("m"), days(o)), Ring.ofAlarm(o))
     }
 
     /** 저장/켜기/끄기 후 예약 상태를 맞춘다 */
@@ -109,7 +133,7 @@ object Clock {
             val o = t.getJSONObject(i)
             if (o.getLong("at") > now) {
                 keep.put(o)
-                set(c, 100000 + o.getInt("id"), o.getLong("at"), "timer", o.getInt("id"), o.optString("label"), true, false)
+                set(c, 100000 + o.getInt("id"), o.getLong("at"), Ring("timer", o.getInt("id"), o.optString("label"), snooze = false))
             }
         }
         ClockStore.saveTimers(c, keep)
@@ -118,9 +142,10 @@ object Clock {
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        val kind = i.getStringExtra("kind") ?: "alarm"
-        val id = i.getIntExtra("id", 0)
-        if (kind == "alarm" && !i.getBooleanExtra("snoozed", false)) {
+        val r = Ring.from(i)
+        val kind = r.kind
+        val id = r.id
+        if (kind == "alarm" && r.snoozeCount == 0) {
             val a = ClockStore.alarms(c); var ok = false
             for (n in 0 until a.length()) {
                 val o = a.getJSONObject(n)
@@ -154,9 +179,10 @@ class RingService : Service() {
         when (i.action) {
             "pb.dismiss" -> stopAll()
             "pb.snooze" -> {
-                val id = i.getIntExtra("id", 0)
-                Clock.set(this, 200000 + id, System.currentTimeMillis() + 5 * 60_000L, "alarm", id,
-                    i.getStringExtra("label") ?: "", i.getBooleanExtra("vib", true), true, true)
+                val r = Ring.from(i)
+                // 설정한 횟수를 넘기면 다시 알림을 예약하지 않는다
+                if (r.canSnooze)
+                    Clock.set(this, 200000 + r.id, System.currentTimeMillis() + r.snoozeMin * 60_000L, r.copy(snoozeCount = r.snoozeCount + 1))
                 stopAll()
             }
             else -> start(i)
@@ -165,9 +191,9 @@ class RingService : Service() {
     }
 
     private fun start(i: Intent) {
-        val timer = i.getStringExtra("kind") == "timer"
-        val label = i.getStringExtra("label") ?: ""
-        val canSnooze = !timer && i.getBooleanExtra("snooze", true)
+        val r = Ring.from(i)
+        val timer = r.kind == "timer"
+        val label = r.label
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("ring", "알람·타이머", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false) })
         val fl = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -179,23 +205,30 @@ class RingService : Service() {
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true).setFullScreenIntent(full, true).setContentIntent(full)
             .addAction(0, if (timer) "종료" else "해제", dis)
-        if (canSnooze) b.addAction(0, "5분 후 다시", PendingIntent.getService(this, 3, Intent(this, RingService::class.java).setAction("pb.snooze").putExtras(i), fl))
+        if (r.canSnooze) b.addAction(0, "${r.snoozeMin}분 후 다시", PendingIntent.getService(this, 3, Intent(this, RingService::class.java).setAction("pb.snooze").putExtras(i), fl))
         startForeground(77, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
 
-        try {
-            val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            player?.release()
-            player = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                setDataSource(this@RingService, uri)
-                isLooping = true
-                prepare(); start()
-            }
-        } catch (e: Exception) {}
-        if (i.getBooleanExtra("vib", true)) {
-            try { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0)) } catch (e: Exception) {}
+        // 소리와 진동은 각각 따로 켜고 끈다
+        if (r.sound) {
+            try {
+                val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                player?.release()
+                player = MediaPlayer().apply {
+                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    setDataSource(this@RingService, uri)
+                    isLooping = true
+                    prepare(); start()
+                }
+            } catch (e: Exception) {}
+        }
+        if (r.vib) {
+            try {
+                @Suppress("DEPRECATION")
+                getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            } catch (e: Exception) {}
         }
         h.removeCallbacksAndMessages(null)
         h.postDelayed({ stopAll() }, 5 * 60_000L)   // 5분간 울리고 자동 종료
@@ -220,8 +253,9 @@ class RingActivity : AppCompatActivity() {
         super.onCreate(b)
         setShowWhenLocked(true); setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val timer = intent.getStringExtra("kind") == "timer"
-        val label = intent.getStringExtra("label") ?: ""
+        val r = Ring.from(intent)
+        val timer = r.kind == "timer"
+        val label = r.label
         val d = resources.displayMetrics.density
         fun tv(t: String, sp: Float, col: Int) = TextView(this).apply { text = t; textSize = sp; setTextColor(col); gravity = Gravity.CENTER }
         fun btn(t: String, bg: Int, act: String) = Button(this).apply {
@@ -236,7 +270,7 @@ class RingActivity : AppCompatActivity() {
         root.addView(tv(if (timer) "타이머" else "알람", 20f, 0xFF9090B0.toInt()))
         root.addView(tv(SimpleDateFormat("a h:mm", Locale.KOREA).format(Date()), 56f, Color.WHITE))
         if (label.isNotEmpty()) root.addView(tv(label, 22f, Color.WHITE))
-        if (!timer && intent.getBooleanExtra("snooze", true)) root.addView(btn("5분 후 다시 알림", 0xFF252540.toInt(), "pb.snooze"))
+        if (r.canSnooze) root.addView(btn("${r.snoozeMin}분 후 다시 알림 (${r.remaining}회 남음)", 0xFF252540.toInt(), "pb.snooze"))
         root.addView(btn(if (timer) "종료" else "해제", 0xFF7C6FFF.toInt(), "pb.dismiss"))
         setContentView(root)
         RingService.onEnd = { finish() }
