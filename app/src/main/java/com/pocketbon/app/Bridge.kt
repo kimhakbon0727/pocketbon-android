@@ -304,6 +304,40 @@ class Bridge(private val a: MainActivity) {
         true
     } catch (e: Exception) { false }
 
+    /** 사진(base64 JPEG)과 글을 MMS 로 보낸다. 사진 없이 글만이면 b64 는 빈 문자열 */
+    @JavascriptInterface fun sendMms(to: String, text: String, b64: String): Boolean = try {
+        val bytes = if (b64.isEmpty()) null else Base64.decode(b64, Base64.DEFAULT)
+        MmsSend.send(a, to, text, bytes)
+    } catch (e: Exception) { false }
+
+    // ───────── 차단 ─────────
+    @JavascriptInterface fun blockList(): String = BlockStore.list(a).toString()
+    @JavascriptInterface fun blockAdd(n: String, call: Boolean, sms: Boolean): Boolean = BlockStore.add(a, n, call, sms)
+    @JavascriptInterface fun blockRemove(n: String): Boolean = BlockStore.remove(a, n)
+    @JavascriptInterface fun blockLog(): String = BlockStore.logList(a).toString()
+    @JavascriptInterface fun blockLogClear(): Boolean { BlockStore.logClear(a); return true }
+
+    // ───────── 통화 녹음 ─────────
+    @JavascriptInterface fun recAuto(): Boolean = Recorder.enabled(a)
+    @JavascriptInterface fun recSetAuto(on: Boolean): Boolean {
+        Recorder.setEnabled(a, on)
+        if (on && a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.runOnUiThread { a.askPerms() }
+        return Recorder.enabled(a)
+    }
+    @JavascriptInterface fun recList(): String {
+        val arr = JSONArray()
+        Recorder.dir(a).listFiles()?.filter { it.isFile && it.name.endsWith(".m4a") }?.sortedByDescending { it.name }?.forEach {
+            val p = it.name.removeSuffix(".m4a").split("_")
+            val num = p.getOrElse(2) { "" }
+            arr.put(JSONObject().put("name", it.name).put("number", if (num == "unknown") "" else num).put("size", it.length()))
+        }
+        return arr.toString()
+    }
+    @JavascriptInterface fun recPlay(name: String) { a.runOnUiThread { Recorder.play(a, name) } }
+    @JavascriptInterface fun recStop() { a.runOnUiThread { Recorder.stopPlay() } }
+    @JavascriptInterface fun recPlaying(): String = Recorder.playing
+    @JavascriptInterface fun recDelete(name: String): Boolean = Recorder.delete(a, name)
+
     // ───────── 시계 (알람 · 타이머) ─────────
     @JavascriptInterface fun alarmList(): String = ClockStore.alarms(a).toString()
 

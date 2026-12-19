@@ -28,6 +28,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
     <application android:label="PocketBon" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="true">
 
@@ -87,10 +88,13 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".MmsDownloadedReceiver" android:exported="false"/>
+        <receiver android:name=".MmsSentReceiver" android:exported="false"/>
 
         <!-- 시계: 알람 · 타이머 -->
         <activity android:name=".RingActivity" android:exported="false" android:launchMode="singleTask"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
+        <!-- 통화 자동 녹음 -->
+        <service android:name=".RecordService" android:exported="false" android:foregroundServiceType="microphone"/>
         <service android:name=".RingService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <receiver android:name=".AlarmReceiver" android:exported="false"/>
         <receiver android:name=".BootReceiver" android:exported="true">

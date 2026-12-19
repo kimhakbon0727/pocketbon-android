@@ -32,10 +32,16 @@ nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--t2);font-s
 .row.un small{color:var(--tx);font-weight:600}
 .cmp{display:flex;gap:8px;margin-top:8px}.cmp button{background:var(--ac);color:#fff;border:0;border-radius:20px;padding:0 16px}
 .frm{display:flex;flex-direction:column;gap:10px;margin:14px 0}.frm input{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;color:var(--tx);font-size:16px}
+.sw{position:relative;width:46px;height:26px;flex:none}.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;z-index:1}
+.sw i{position:absolute;inset:0;background:var(--s2);border-radius:13px;transition:.2s}.sw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--ac)}.sw input:checked+i::after{left:23px}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px}.frm .ck input{width:18px;height:18px;padding:0}
+.go{cursor:pointer}
+#pv:not(:empty){display:flex;align-items:center;gap:8px;margin-top:8px}#pv img{height:56px;border-radius:8px}#pv button{background:var(--s2);color:var(--tx);border:0;border-radius:50%;width:24px;height:24px}
 </style></head><body>
 <header><a href="/assets/index.html">←</a><b>전화 · 문자</b><button id="def">기본앱 설정</button></header>
 <div id="v"></div>
-<nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button></nav>
+<nav><button data-t="dial">키패드</button><button data-t="log">최근</button><button data-t="ppl">연락처</button><button data-t="sms">문자</button><button data-t="more">더보기</button></nav>
 <script>
 const A=window.Android||{callLog:()=>'[]',contacts:()=>'[]',sms:()=>'[]',conv:()=>'[]',isDefault:()=>'{}',requestDefaults(){},call(){},sendSms:()=>false,deleteCall:()=>false,setStar:()=>false,clearCalls:()=>false,deleteMsg:()=>false,deleteConv:()=>false,photo:()=>'',markRead:()=>false,mmsList:()=>'[]',mmsConv:()=>'[]',mmsImg:()=>''};
 const v=document.getElementById('v'),$=s=>document.querySelector(s);
@@ -79,19 +85,63 @@ function sms(){mark('sms');const seen={};TH=[];ALL=J(A.sms()).concat(J(A.mmsList
 function slist(q){q=q.trim().toLowerCase();
  const L=q?ALL.filter(m=>nm(m.address).toLowerCase().includes(q)||m.address.includes(q)||m.body.toLowerCase().includes(q)).slice(0,100):TH;
  $('#sl').innerHTML=L.map(m=>{const u=UN[tail(m.address)]||0;return`<div class="row${u?' un':''}" data-act="chat" data-n="${esc(m.address)}"><div class="who">${av(nm(m.address),m.address)}<div><b>${esc(nm(m.address))}</b>${u?`<i class="bd">${u}</i>`:''}<small>${esc(m.body.slice(0,40))}</small></div></div><span>${fmt(m.date)}</span><span class="x" data-act="dconv" data-n="${esc(m.address)}">🗑️</span></div>`}).join('')||'<p class="em">문자 없음</p>';photos()}
-function chat(n){mark('sms');cur=n;if(n)A.markRead(n);const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))).sort((x,y)=>x.date-y.date):[];
- v.innerHTML=`<div class="top">${n?`<b>${esc(nm(n))}</b><button data-act="call" data-n="${esc(n)}">📞</button>`:`<input id="to" placeholder="받는 번호">`}</div><div id="msgs">${L.map(m=>`<div class="b ${m.type==1?'in':'out'}">${esc(m.body)}${(m.imgs||[]).map(i=>`<img data-p="${esc(i)}" alt="사진">`).join('')}<small>${fmt(m.date)} <span class="x" data-act="dmsg" data-id="${esc(m.id)}" data-mms="${m.mms?1:0}">🗑️</span></small></div>`).join('')}</div><div class="cmp"><input id="tx" placeholder="메시지"><button onclick="send()">보내기</button></div>`;
- chatN=L.length;const m=$('#msgs');m.scrollTop=m.scrollHeight;
+function chat(n){mark('sms');if(n!==cur)PIC='';cur=n;if(n)A.markRead(n);const L=n?J(A.conv(n)).concat(J(A.mmsConv(n))).sort((x,y)=>x.date-y.date):[];
+ v.innerHTML=`<div class="top">${n?`<b>${esc(nm(n))}</b><span><button onclick="blockNow()">🚫</button><button data-act="call" data-n="${esc(n)}">📞</button></span>`:`<input id="to" placeholder="받는 번호">`}</div><div id="msgs">${L.map(m=>`<div class="b ${m.type==1?'in':'out'}">${esc(m.body)}${(m.imgs||[]).map(i=>`<img data-p="${esc(i)}" alt="사진">`).join('')}<small>${fmt(m.date)} <span class="x" data-act="dmsg" data-id="${esc(m.id)}" data-mms="${m.mms?1:0}">🗑️</span></small></div>`).join('')}</div><div id="pv"></div><div class="cmp"><button type="button" onclick="pick()" aria-label="사진 첨부">📎</button><input id="tx" placeholder="메시지"><input type="file" id="pf" accept="image/*" hidden onchange="picked(this)"><button onclick="send()">보내기</button></div>`;
+ chatN=L.length;showPv();const m=$('#msgs');m.scrollTop=m.scrollHeight;
  document.querySelectorAll('img[data-p]').forEach((im,i)=>setTimeout(()=>{im.src=A.mmsImg(im.dataset.p)},i*40))}
 function zoom(s){if(!s)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:9';o.innerHTML='<img src="'+s+'" style="max-width:100%;max-height:100%">';o.onclick=()=>o.remove();document.body.appendChild(o)}
-function send(){const to=cur||$('#to').value.trim(),t=$('#tx').value;if(!to||!t)return;
+let PIC='';
+function pick(){$('#pf').click()}
+function picked(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+ if(!f.type.startsWith('image/')){alert('사진만 첨부할 수 있어요');return}
+ const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,1024/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  PIC=c.toDataURL('image/jpeg',0.8).split(',')[1];URL.revokeObjectURL(u);showPv()};
+ im.onerror=()=>{URL.revokeObjectURL(u);alert('사진을 열 수 없어요')};im.src=u}
+function showPv(){const p=$('#pv');if(!p)return;p.innerHTML=PIC?`<img src="data:image/jpeg;base64,${PIC}" alt="첨부 사진"><button type="button" onclick="PIC='';showPv()" aria-label="첨부 취소">✕</button>`:''}
+function send(){const to=cur||$('#to').value.trim(),t=$('#tx').value;if(!to||(!t&&!PIC))return;
+ if(PIC){if(A.sendMms(to,t,PIC)){PIC='';chat(to)}else alert('MMS 전송 실패: 기본 문자앱 설정과 번호를 확인하세요');return}
  if(A.sendSms(to,t))chat(to);else alert('전송 실패: 기본 문자앱 설정과 권한을 확인하세요')}
 v.onclick=e=>{if(e.target.matches('img[data-p]')){zoom(e.target.getAttribute('src'));return}const r=e.target.closest('[data-act]');if(!r)return;const n=r.dataset.n;const d=r.dataset;({chat:()=>chat(n),call:()=>call(n),cedit:()=>cedit(n),tfav:()=>setFav(true),tall:()=>setFav(false),
  dcall:()=>{if(confirm('이 통화 기록을 삭제할까요?')){if(A.deleteCall(d.id))log();else alert('삭제 실패: 기본 전화앱 설정을 확인하세요')}},
  clog:()=>{if(confirm('통화 기록을 모두 삭제할까요?')){if(A.clearCalls())log();else alert('삭제 실패: 기본 전화앱 설정을 확인하세요')}},
  dconv:()=>{if(confirm('이 번호와의 문자를 모두 삭제할까요?')){if(A.deleteConv(n))sms();else alert('삭제 실패: 기본 문자앱 설정을 확인하세요')}},
  dmsg:()=>{if(confirm('이 메시지를 삭제할까요?')){if(A.deleteMsg(d.id,d.mms==='1'))chat(cur);else alert('삭제 실패: 기본 문자앱 설정을 확인하세요')}}})[d.act]?.()};
-const tabs={dial,log,ppl,sms};document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tabs[b.dataset.t]());
+/* ===== 더보기: 차단 · 녹음 ===== */
+function more(){mark('more');const on=!!A.recAuto?.();
+ v.innerHTML=`<div class="row"><div><b>통화 자동 녹음</b><small>통화가 연결되면 자동으로 녹음해요. 마이크로 녹음하므로 상대 목소리는 스피커폰일 때만 담길 수 있어요.</small></div><label class="sw"><input type="checkbox" ${on?'checked':''} onchange="setAuto(this.checked)"><i></i></label></div>
+ <div class="row go" onclick="blk()"><div><b>🚫 차단 목록</b><small>전화·문자 차단 번호 관리</small></div><span>${J(A.blockList?.()).length}개 ›</span></div>
+ <div class="row go" onclick="blog()"><div><b>📋 차단된 기록</b><small>막은 전화와 문자 확인</small></div><span>${J(A.blockLog?.()).length}건 ›</span></div>
+ <div class="row go" onclick="recs()"><div><b>🎙️ 통화 녹음</b><small>저장된 녹음 듣기·삭제</small></div><span>${J(A.recList?.()).length}개 ›</span></div>`}
+function setAuto(b){A.recSetAuto?.(b);more()}
+function blk(){mark('more');const L=J(A.blockList?.());
+ v.innerHTML=`<div class="top"><button onclick="more()">←</button><b>차단 목록</b><span></span></div>
+ <div class="frm"><input id="bn" type="tel" placeholder="차단할 번호"><label class="ck"><input type="checkbox" id="bc" checked> 전화 차단</label><label class="ck"><input type="checkbox" id="bs" checked> 문자·MMS 차단</label><button class="new" onclick="badd()">차단 추가</button></div>`+
+ (L.map(b=>`<div class="row"><div><b>${esc(nm(b.number))}</b><small>${esc(b.number)} · ${[b.call?'전화':'',b.sms?'문자·MMS':''].filter(Boolean).join(', ')}</small></div><button class="new" style="margin:0" data-n="${esc(b.number)}" onclick="bdel(this.dataset.n)">해제</button></div>`).join('')||'<p class="em">차단한 번호가 없어요</p>')}
+function badd(){const n=$('#bn').value.trim(),c=$('#bc').checked,s=$('#bs').checked;
+ if(!n){alert('번호를 입력하세요');return}if(!c&&!s){alert('전화나 문자 중 하나는 선택하세요');return}
+ if(A.blockAdd(n,c,s))blk();else alert('추가 실패')}
+function bdel(n){if(confirm('차단을 해제할까요?')){A.blockRemove(n);blk()}}
+function blockNow(){if(!cur)return;
+ if(confirm(nm(cur)+' 번호를 차단할까요?\n전화와 문자가 모두 차단돼요.')){if(A.blockAdd(cur,true,true))alert('차단했어요. 더보기 > 차단 목록에서 해제할 수 있어요.');else alert('차단 실패')}}
+function blog(){mark('more');const L=J(A.blockLog?.());
+ v.innerHTML=`<div class="top"><button onclick="more()">←</button><b>차단된 기록</b>${L.length?'<button class="add" onclick="blogClear()">전체 삭제</button>':'<span></span>'}</div>`+
+ (L.map(x=>`<div class="row"><div><b>${x.type=='call'?'📞 전화':x.type=='mms'?'🖼️ MMS':'✉️ 문자'} · ${esc(nm(x.number)||'알 수 없음')}</b>${x.body?`<small>${esc(x.body)}</small>`:''}</div><span>${fmt(x.ts)}</span></div>`).join('')||'<p class="em">차단된 기록이 없어요</p>')}
+function blogClear(){if(confirm('차단 기록을 모두 지울까요?')){A.blockLogClear();blog()}}
+const rdate=n=>{const m=n.match(/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime():0};
+let rcT=null;
+function recs(){mark('more');const L=J(A.recList?.());
+ v.innerHTML=`<div class="top"><button onclick="recBack()">←</button><b>통화 녹음</b><span></span></div>`+
+ (L.map(r=>`<div class="row"><div><b>${esc(nm(r.number)||'알 수 없음')}</b><small>${fmt(rdate(r.name))} · ${Math.max(1,Math.round(r.size/1024))}KB</small></div><div style="display:flex;gap:6px"><button class="new pl" style="margin:0" data-f="${esc(r.name)}" onclick="recPlay(this.dataset.f)">▶</button><button class="new" style="margin:0;background:var(--dn)" data-f="${esc(r.name)}" onclick="recDel(this.dataset.f)">삭제</button></div></div>`).join('')||'<p class="em">저장된 녹음이 없어요</p>');
+ clearInterval(rcT);rcT=setInterval(recTick,600);recTick()}
+function recTick(){const b=document.querySelectorAll('.pl');if(!b.length){clearInterval(rcT);rcT=null;return}
+ const p=A.recPlaying?.()||'';b.forEach(x=>x.textContent=(x.dataset.f===p)?'■':'▶')}
+function recPlay(f){if((A.recPlaying?.()||'')===f)A.recStop();else A.recPlay(f);setTimeout(recTick,200)}
+function recDel(f){if(confirm('이 녹음을 삭제할까요?')){A.recStop?.();A.recDelete(f);recs()}}
+function recBack(){A.recStop?.();more()}
+window.addEventListener('pagehide',()=>{try{A.recStop?.()}catch(e){}});
+const tabs={dial,log,ppl,sms,more};document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tabs[b.dataset.t]());
 function refreshDef(){const d=J(A.isDefault());$('#def').style.display=(d.dialer&&d.sms)?'none':'block'}
 /* 대화방을 연 채로 앱에 돌아왔을 때: 새 문자가 와 있으면 다시 그리고(쓰던 글은 유지) 읽음 처리 */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!cur||!$('#msgs'))return;

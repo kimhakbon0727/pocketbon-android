@@ -236,6 +236,13 @@ class MmsDownloadedReceiver : BroadcastReceiver() {
         try {
             if (resultCode != Activity.RESULT_OK) return
             val msg = MmsPdu.parse(f.readBytes()) ?: return
+            // 차단한 번호의 MMS 는 저장·알림 없이 차단 기록에만 남긴다
+            if (BlockStore.isBlocked(ctx, msg.from, false)) {
+                val t = msg.parts.filter { it.mime == "text/plain" }.joinToString(" ") { String(it.data, Charsets.UTF_8) }
+                val imgs = msg.parts.count { it.mime.startsWith("image/") }
+                BlockStore.log(ctx, "mms", msg.from, if (t.isNotBlank()) t.take(200) else "사진 " + imgs + "장")
+                return
+            }
             val preview = MmsStore.save(ctx, msg)
             if (preview.isNotEmpty()) Util.notifyMessage(ctx, if (msg.from.isEmpty()) "알 수 없음" else msg.from, preview)
         } catch (e: Exception) {

@@ -253,7 +253,7 @@
     .map-mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .map-result.show { transform: translateY(0); }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .screen { display: none; flex: 1; padding: 20px 16px 100px; overflow-x: hidden; }
+    .screen { display: none; flex: 1; padding: 20px 16px 120px; overflow-x: hidden; } /* 하단 120px: 플로팅 버튼(24+52+여백)에 가리지 않도록 */
     .screen.active { display: flex; flex-direction: column; gap: 16px; }
 
     /* Calculator */

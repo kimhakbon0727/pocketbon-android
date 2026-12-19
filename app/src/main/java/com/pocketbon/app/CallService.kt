@@ -25,16 +25,26 @@ class CallService : InCallService() {
         override fun onStateChanged(call: Call, state: Int) {
             // 다른 통화의 상태가 바뀌어도, 걸려 오는 전화가 남아 있으면 벨소리는 계속 울린다
             if (state != Call.STATE_RINGING) syncRing()
+            if (state == Call.STATE_ACTIVE) Recorder.maybeStart(this@CallService, call) else syncRec()
             CallHolder.onChange?.invoke()
         }
     }
 
     override fun onCreate() { super.onCreate(); CallHolder.service = this }
-    override fun onDestroy() { CallHolder.service = null; stopRing(); super.onDestroy() }
+    override fun onDestroy() { CallHolder.service = null; stopRing(); Recorder.stop(); super.onDestroy() }
 
     override fun onCallAudioStateChanged(audioState: CallAudioState?) { CallHolder.onChange?.invoke() }
 
     override fun onCallAdded(call: Call) {
+        // 차단한 번호의 전화는 화면·벨소리 없이 바로 거절하고 기록만 남긴다
+        if (call.state == Call.STATE_RINGING) {
+            val blockedNum = Util.number(call)
+            if (BlockStore.isBlocked(this, blockedNum, true)) {
+                try { call.reject(false, null) } catch (e: Exception) {}
+                BlockStore.log(this, "call", blockedNum, "")
+                return
+            }
+        }
         call.registerCallback(cb)
         val ui = Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (call.state == Call.STATE_RINGING) {
@@ -69,7 +79,13 @@ class CallService : InCallService() {
     override fun onCallRemoved(call: Call) {
         call.unregisterCallback(cb)
         syncRing()
+        syncRec()
         CallHolder.onChange?.invoke()
+    }
+
+    /** 연결 중인 통화가 하나도 없으면 녹음을 끝낸다 */
+    private fun syncRec() {
+        if (calls.none { it.state == Call.STATE_ACTIVE || it.state == Call.STATE_HOLDING }) Recorder.stop()
     }
 
     /** 걸려 오는 전화가 더 없으면 벨소리·진동·알림을 멈춘다 */
