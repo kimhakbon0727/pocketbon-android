@@ -55,7 +55,15 @@
     .home-item:active .home-icon { background: var(--surface2); }
     #home.searching .home-logo { margin-top: 0; font-size: 28px; }
     /* 즐겨찾기 */
-    .bm-wrap { margin-top: 22px; }
+    .bm-sheet-back { display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,.55); z-index:249; }
+    .bm-wrap { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:430px; max-height:75vh; overflow-y:auto;
+      padding:16px 16px 28px; background:var(--surface); border:1px solid var(--border); border-bottom:none; border-radius:20px 20px 0 0; z-index:250; }
+    body.bm-open .bm-wrap { display:block; }
+    body.bm-open .bm-sheet-back { display:block; }
+    /* 홈: 스크롤 없이 한 화면에 (검색 결과가 나올 때만 스크롤 허용) */
+    #home { padding-bottom: 24px; }
+    #home:not(.searching) { height: 100dvh; overflow: hidden; }
+    @media (max-height: 600px) { .home-logo { margin-top: 4vh; } }
     .bm-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; font-size:13px; color:var(--text2); }
     .bm-head button { background:none; border:none; color:var(--accent); font-size:13px; font-family:inherit; cursor:pointer; padding:2px 4px; }
     .bm-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px 8px; }
@@ -78,7 +86,6 @@
     .bm-pick button.auto { font-size:11px; color:var(--text2); border:1px dashed var(--border); line-height:1.1; }
     .bm-pick-label { font-size:12px; color:var(--text2); margin-top:12px; }
     .bm-empty { grid-column:1/-1; text-align:center; font-size:13px; color:var(--text2); padding:10px 0; }
-    #home.searching .bm-wrap { display:none; }
 
     /* 가계부 그래프 */
     .lc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -589,10 +596,6 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
   </div>
   <div class="home-grid" id="home-grid"></div>
-  <div class="bm-wrap" id="bm-wrap">
-    <div class="bm-head"><span>⭐ 즐겨찾기</span><span><button type="button" onclick="bmToggleEdit()" id="bm-edit-btn">편집</button><button type="button" onclick="bmOpenAdd()">+ 추가</button></span></div>
-    <div class="bm-grid" id="bm-grid"></div>
-  </div>
   <div id="all-search-result" style="display:none;flex-direction:column;gap:8px"></div>
 </div>
 
@@ -1419,6 +1422,13 @@
   </div>
 </div>
 
+<!-- 즐겨찾기: 빠른 실행 버튼의 ⭐ 로 열리는 시트 -->
+<div class="bm-sheet-back" id="bm-sheet-back" onclick="closeFav()"></div>
+<div class="bm-wrap" id="bm-wrap">
+    <div class="bm-head"><span>⭐ 즐겨찾기</span><span><button type="button" onclick="bmToggleEdit()" id="bm-edit-btn">편집</button><button type="button" onclick="bmOpenAdd()">+ 추가</button><button type="button" onclick="closeFav()" aria-label="닫기">✕</button></span></div>
+    <div class="bm-grid" id="bm-grid"></div>
+  </div>
+
 <!-- 즐겨찾기 추가 -->
 <div class="modal-overlay" id="bm-modal" style="display:none">
   <div class="modal-box" style="max-height:90vh;overflow-y:auto">
@@ -1568,6 +1578,22 @@ function renderBookmarks() {
       </div></div>`;
   }).join('');
 }
+function openFav() {
+  renderBookmarks();
+  document.body.classList.add('bm-open');
+  const f = document.getElementById('pb-fab'); if (f) f.style.display = 'none';
+}
+function closeFav() {
+  document.body.classList.remove('bm-open');
+  const w = document.getElementById('bm-wrap');
+  if (w.classList.contains('editing')) bmToggleEdit();
+  const f = document.getElementById('pb-fab'); if (f) f.style.display = 'flex';
+}
+window.pbFav = openFav;
+document.addEventListener('click', e => {      // 즐겨찾기를 눌러 이동하면 시트는 닫는다
+  const w = document.getElementById('bm-wrap');
+  if (document.body.classList.contains('bm-open') && !w.classList.contains('editing') && e.target.closest('#bm-wrap .bm-item a')) closeFav();
+});
 function bmToggleEdit() {
   const w = document.getElementById('bm-wrap');
   const on = w.classList.toggle('editing');

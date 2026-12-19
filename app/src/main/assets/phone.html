@@ -150,5 +150,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!cur||!$('
 window.onRolesChanged=refreshDef;$('#def').onclick=()=>A.requestDefaults();refreshDef();
 loadNames();
 const h=decodeURIComponent(location.hash.slice(1));
-if(h.startsWith('sms/'))chat(h.slice(4));else{if(h.startsWith('dial/'))num=h.slice(5);dial()}
+if(h.startsWith('sms/'))chat(h.slice(4));else if(h==='sms')sms();else{if(h.startsWith('dial/'))num=h.slice(5);dial()}
 </script></body></html>

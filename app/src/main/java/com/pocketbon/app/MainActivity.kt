@@ -50,15 +50,18 @@ var main=document.createElement('button');main.id='pb-fab';main.type='button';ma
 main.textContent='+';
 main.style.cssText=B+'right:16px;bottom:24px;width:52px;height:52px;font-size:30px;line-height:1;transition:transform .2s;';
 document.body.appendChild(main);
-function mk(id,href,icon,label,bottom){
-  var a=document.createElement('a');a.id=id;a.href=href;a.textContent=icon;a.setAttribute('aria-label',label);
+function mk(id,href,icon,label,bottom,fn){
+  var a=document.createElement('a');a.id=id;a.href=href||'#';a.textContent=icon;a.setAttribute('aria-label',label);
   a.style.cssText=B+'right:20px;bottom:'+bottom+'px;width:44px;height:44px;font-size:20px;display:none;';
-  var t=document.createElement('a');t.href=href;t.textContent=label;
+  var t=document.createElement('a');t.href=href||'#';t.textContent=label;
   t.style.cssText=L+'bottom:'+(bottom+10)+'px;display:none;';
+  if(fn){var go=function(e){e.preventDefault();set(false);fn();};a.addEventListener('click',go);t.addEventListener('click',go);}
   document.body.appendChild(t);document.body.appendChild(a);items.push(a,t);
 }
-mk('pb-fab-phone','/assets/phone.html','\uD83D\uDCDE','\uC804\uD654',148);
 mk('pb-fab-alarm','/assets/clock.html','\u23F0','\uC54C\uB78C',90);
+mk('pb-fab-phone','/assets/phone.html','\uD83D\uDCDE','\uC804\uD654',148);
+mk('pb-fab-sms','/assets/phone.html#sms','\u2709\uFE0F','\uBB38\uC790',206);
+mk('pb-fab-fav','','\u2B50','\uC990\uACA8\uCC3E\uAE30',264,function(){if(window.pbFav)window.pbFav();});
 function set(v){
   open=v;
   scrim.style.display=v?'block':'none';

@@ -31,16 +31,27 @@ object Recorder {
 
     fun dir(c: Context): File = File(c.filesDir, "recordings").also { it.mkdirs() }
 
-    /** 통화가 연결되면 호출: 설정이 켜져 있고 마이크 권한이 있을 때만 녹음 시작 */
+    /** 통화가 연결되면 호출: 자동 녹음 설정이 켜져 있을 때만 녹음 시작 */
     fun maybeStart(c: Context, call: Call) {
         if (!enabled(c) || active) return
-        if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
-        try {
-            c.startForegroundService(Intent(c, RecordService::class.java).putExtra("number", Util.number(call)))
-        } catch (e: Exception) {}
+        start(c, Util.number(call))
     }
 
-    fun stop() { RecordService.instance?.finish() }
+    /** 설정과 상관없이 지금 바로 녹음 시작 (통화 화면의 녹음 버튼). 마이크 권한이 없으면 false */
+    fun start(c: Context, number: String): Boolean {
+        if (active) return true
+        if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
+        return try {
+            c.startForegroundService(Intent(c, RecordService::class.java).putExtra("number", number))
+            active = true
+            true
+        } catch (e: Exception) { false }
+    }
+
+    fun stop() {
+        active = false
+        RecordService.instance?.finish()
+    }
 
     fun play(c: Context, name: String): Boolean {
         stopPlay()

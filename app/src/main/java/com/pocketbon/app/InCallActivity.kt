@@ -18,6 +18,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 @Suppress("DEPRECATION")
@@ -35,11 +36,14 @@ class InCallActivity : AppCompatActivity() {
     private lateinit var btnPad: Button
     private lateinit var btnMute: Button
     private lateinit var btnSpk: Button
+    private lateinit var btnRec: Button
+    private lateinit var ctrl2: LinearLayout       // 녹음 버튼 줄
+    private var routeBeforeRec: Int? = null        // 녹음 켜기 전 소리 경로 (멈출 때 되돌린다)
     private var padOpen = false
     private var heldKey: Char? = null
     private val handler = Handler(Looper.getMainLooper())
     private val timers = mutableListOf<Pair<TextView, Call>>()     // 통화 시간을 매초 갱신할 글자들
-    private val tick = object : Runnable { override fun run() { updateTimers(); handler.postDelayed(this, 1000) } }
+    private val tick = object : Runnable { override fun run() { updateTimers(); refreshCtrl(); handler.postDelayed(this, 1000) } }
     private val names = HashMap<String, String?>()
     private val photos = HashMap<String, android.graphics.Bitmap?>()
     private val d by lazy { resources.displayMetrics.density }
@@ -87,10 +91,13 @@ class InCallActivity : AppCompatActivity() {
             addView(btnPad); addView(btnMute); addView(btnSpk)
         }
 
+        btnRec = button("⏺ 녹음 (스피커폰 자동)", SURF2) { toggleRec() }
+        ctrl2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(btnRec) }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(16), dp(32), dp(16), dp(24))
-            addView(box); addView(pad); addView(ctrl)
+            addView(box); addView(pad); addView(ctrl); addView(ctrl2)
         }
         setContentView(ScrollView(this).apply { setBackgroundColor(BG); isFillViewport = true; addView(root) })
         handleIntent(intent)
@@ -133,6 +140,29 @@ class InCallActivity : AppCompatActivity() {
         heldKey = null
         // 상태가 바뀌었을 수 있어 모든 통화에 안전하게 멈춤 신호를 보낸다
         CallHolder.calls.forEach { try { it.stopDtmfTone() } catch (e: Exception) {} }
+    }
+
+    /** 녹음 시작: 스피커폰으로 바꿔서 상대 목소리까지 담는다. 녹음 중지: 소리 경로를 원래대로 */
+    private fun toggleRec() {
+        val svc = CallHolder.service
+        if (Recorder.active) {
+            Recorder.stop()
+            val r = routeBeforeRec
+            if (r != null) try { svc?.setAudioRoute(r) } catch (e: Exception) {}
+            routeBeforeRec = null
+        } else {
+            val c = CallHolder.active
+            if (c == null) { Toast.makeText(this, "통화가 연결된 뒤에 눌러 주세요", Toast.LENGTH_SHORT).show(); return }
+            if (!Recorder.start(this, Util.number(c))) {
+                Toast.makeText(this, "마이크 권한을 허용해 주세요 (설정 > 앱 > PocketBon > 권한)", Toast.LENGTH_LONG).show(); return
+            }
+            val cur = svc?.callAudioState?.route
+            if (cur != null && cur != CallAudioState.ROUTE_SPEAKER) {
+                routeBeforeRec = cur
+                try { svc?.setAudioRoute(CallAudioState.ROUTE_SPEAKER) } catch (e: Exception) {}
+            }
+        }
+        refreshCtrl()
     }
 
     private fun togglePad() {
@@ -242,6 +272,7 @@ class InCallActivity : AppCompatActivity() {
         // 키패드·음소거·스피커는 이미 연결된(또는 거는 중인) 통화가 있을 때만
         val inCall = all.any { it.state != Call.STATE_RINGING }
         ctrl.visibility = if (inCall) View.VISIBLE else View.GONE
+        ctrl2.visibility = ctrl.visibility
         if (!inCall && padOpen) togglePad()
         refreshCtrl()
     }
@@ -251,5 +282,7 @@ class InCallActivity : AppCompatActivity() {
         btnPad.background = shape(if (padOpen) ACC else SURF2); btnPad.text = if (padOpen) "🔢 닫기" else "🔢 키패드"
         btnMute.background = shape(if (st?.isMuted == true) ACC else SURF2)
         btnSpk.background = shape(if (st?.route == CallAudioState.ROUTE_SPEAKER) ACC else SURF2)
+        btnRec.background = shape(if (Recorder.active) DN else SURF2)
+        btnRec.text = if (Recorder.active) "⏹ 녹음 중지" else "⏺ 녹음 (스피커폰 자동)"
     }
 }
