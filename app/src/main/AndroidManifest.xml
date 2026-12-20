@@ -33,6 +33,10 @@
     <queries>
         <package android:name="com.sec.android.app.voicenote"/>
         <package android:name="com.google.android.apps.recorder"/>
+        <package android:name="com.sec.android.gallery3d"/>
+        <package android:name="com.google.android.apps.photos"/>
+        <package android:name="com.miui.gallery"/>
+        <package android:name="com.google.android.apps.photosgo"/>
     </queries>
 
     <application android:label="PocketBon" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="true">

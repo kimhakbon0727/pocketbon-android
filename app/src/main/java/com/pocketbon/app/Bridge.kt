@@ -313,8 +313,15 @@ class Bridge(private val a: MainActivity) {
                 list.add(android.content.Intent(MediaStore.ACTION_IMAGE_CAPTURE))
             }
             "gallery" -> {
+                // 1) 삼성 갤러리가 설치돼 있으면 그 앱을 바로 실행 (삼성 폰 기본 갤러리)
+                a.packageManager.getLaunchIntentForPackage("com.sec.android.gallery3d")?.let { list.add(it) }
+                // 2) 그 외 기기: 기본 갤러리 앱 (앱 목록 화면으로 열림)
+                list.add(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_APP_GALLERY).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 list.add(android.content.Intent.makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_GALLERY))
-                list.add(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*"))
+                // 3) 그래도 안 되면 다른 갤러리 앱을 패키지 이름으로 실행
+                for (pkg in listOf("com.google.android.apps.photos", "com.miui.gallery", "com.google.android.apps.photosgo")) {
+                    a.packageManager.getLaunchIntentForPackage(pkg)?.let { list.add(it) }
+                }
             }
             "recorder" -> {
                 for (pkg in listOf("com.sec.android.app.voicenote", "com.google.android.apps.recorder")) {
