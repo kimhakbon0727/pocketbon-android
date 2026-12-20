@@ -306,6 +306,11 @@ class Bridge(private val a: MainActivity) {
 
     /** 기기의 기본 카메라 / 갤러리 / 녹음 앱을 연다. kind: camera, gallery, recorder */
     @JavascriptInterface fun openApp(kind: String): Boolean {
+        // 자주 쓰는 외부 앱: 설치돼 있으면 실행, 없으면 스토어 페이지를 연다
+        val pkg = mapOf(
+            "kakaotalk" to "com.kakao.talk", "kakaotaxi" to "com.kakao.taxi", "navermap" to "com.nhn.android.nmap",
+            "kakaosubway" to "com.kakao.subway", "gov24" to "kr.go.minwon.m")[kind]
+        if (pkg != null) { a.runOnUiThread { launchOrStore(pkg) }; return true }
         val list = ArrayList<android.content.Intent>()
         when (kind) {
             "camera" -> {
@@ -339,6 +344,17 @@ class Bridge(private val a: MainActivity) {
             if (!opened) android.widget.Toast.makeText(a, "열 수 있는 앱을 찾지 못했어요", android.widget.Toast.LENGTH_SHORT).show()
         }
         return true
+    }
+
+    private fun launchOrStore(pkg: String) {
+        try {
+            val li = a.packageManager.getLaunchIntentForPackage(pkg)
+            if (li != null) { a.startActivity(li); return }
+            android.widget.Toast.makeText(a, "설치되어 있지 않아 스토어를 열어요", android.widget.Toast.LENGTH_SHORT).show()
+            a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)))
+        } catch (e: Exception) {
+            try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg))) } catch (x: Exception) {}
+        }
     }
 
     /** 사진(base64 JPEG)과 글을 MMS 로 보낸다. 사진 없이 글만이면 b64 는 빈 문자열 */

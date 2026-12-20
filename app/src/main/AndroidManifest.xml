@@ -36,6 +36,11 @@
         <package android:name="com.sec.android.gallery3d"/>
         <package android:name="com.google.android.apps.photos"/>
         <package android:name="com.miui.gallery"/>
+        <package android:name="com.kakao.talk"/>
+        <package android:name="com.kakao.taxi"/>
+        <package android:name="com.nhn.android.nmap"/>
+        <package android:name="com.kakao.subway"/>
+        <package android:name="kr.go.minwon.m"/>
         <package android:name="com.google.android.apps.photosgo"/>
     </queries>
 
@@ -102,6 +107,12 @@
         <!-- 시계: 알람 · 타이머 -->
         <activity android:name=".RingActivity" android:exported="false" android:launchMode="singleTask"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
+        <!-- 홈 화면 위젯 -->
+        <receiver android:name=".PocketWidget" android:exported="true" android:label="PocketBon">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+        </receiver>
+
         <!-- 통화 자동 녹음 -->
         <service android:name=".RecordService" android:exported="false" android:foregroundServiceType="microphone"/>
         <service android:name=".RingService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
