@@ -304,6 +304,36 @@ class Bridge(private val a: MainActivity) {
         true
     } catch (e: Exception) { false }
 
+    /** 기기의 기본 카메라 / 갤러리 / 녹음 앱을 연다. kind: camera, gallery, recorder */
+    @JavascriptInterface fun openApp(kind: String): Boolean {
+        val list = ArrayList<android.content.Intent>()
+        when (kind) {
+            "camera" -> {
+                list.add(android.content.Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                list.add(android.content.Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+            }
+            "gallery" -> {
+                list.add(android.content.Intent.makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_GALLERY))
+                list.add(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*"))
+            }
+            "recorder" -> {
+                for (pkg in listOf("com.sec.android.app.voicenote", "com.google.android.apps.recorder")) {
+                    a.packageManager.getLaunchIntentForPackage(pkg)?.let { list.add(it) }
+                }
+                list.add(android.content.Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION))
+            }
+            else -> return false
+        }
+        a.runOnUiThread {
+            var opened = false
+            for (i in list) {
+                try { a.startActivity(i); opened = true; break } catch (e: Exception) {}
+            }
+            if (!opened) android.widget.Toast.makeText(a, "열 수 있는 앱을 찾지 못했어요", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        return true
+    }
+
     /** 사진(base64 JPEG)과 글을 MMS 로 보낸다. 사진 없이 글만이면 b64 는 빈 문자열 */
     @JavascriptInterface fun sendMms(to: String, text: String, b64: String): Boolean = try {
         val bytes = if (b64.isEmpty()) null else Base64.decode(b64, Base64.DEFAULT)

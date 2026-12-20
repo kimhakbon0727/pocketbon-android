@@ -38,42 +38,6 @@ class MainActivity : AppCompatActivity() {
     }
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
-    // 알람/전화 버튼: 평소엔 버튼 하나만 보이고, 누르면 위로 펼쳐지는 스피드 다이얼
-    private val fab = """(function(){if(document.getElementById('pb-fab'))return;
-var B='position:fixed;z-index:99999;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#7c6fff;color:#fff;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4);border:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;';
-var L='position:fixed;z-index:99999;right:80px;padding:5px 12px;border-radius:12px;background:#252540;color:#f0f0ff;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.4);text-decoration:none;';
-var open=false,items=[];
-var scrim=document.createElement('div');scrim.id='pb-scrim';
-scrim.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99997;background:rgba(0,0,0,.55);display:none';
-document.body.appendChild(scrim);
-var main=document.createElement('button');main.id='pb-fab';main.type='button';main.setAttribute('aria-label','\uBE60\uB978 \uC2E4\uD589');main.setAttribute('aria-expanded','false');
-main.textContent='+';
-main.style.cssText=B+'right:16px;bottom:24px;width:52px;height:52px;font-size:30px;line-height:1;transition:transform .2s;';
-document.body.appendChild(main);
-function mk(id,href,icon,label,bottom,fn){
-  var a=document.createElement('a');a.id=id;a.href=href||'#';a.textContent=icon;a.setAttribute('aria-label',label);
-  a.style.cssText=B+'right:20px;bottom:'+bottom+'px;width:44px;height:44px;font-size:20px;display:none;';
-  var t=document.createElement('a');t.href=href||'#';t.textContent=label;
-  t.style.cssText=L+'bottom:'+(bottom+10)+'px;display:none;';
-  if(fn){var go=function(e){e.preventDefault();set(false);fn();};a.addEventListener('click',go);t.addEventListener('click',go);}
-  document.body.appendChild(t);document.body.appendChild(a);items.push(a,t);
-}
-mk('pb-fab-alarm','/assets/clock.html','\u23F0','\uC54C\uB78C',90);
-mk('pb-fab-phone','/assets/phone.html','\uD83D\uDCDE','\uC804\uD654',148);
-mk('pb-fab-sms','/assets/phone.html#sms','\u2709\uFE0F','\uBB38\uC790',206);
-mk('pb-fab-fav','','\u2B50','\uC990\uACA8\uCC3E\uAE30',264,function(){if(window.pbFav)window.pbFav();});
-function set(v){
-  open=v;
-  scrim.style.display=v?'block':'none';
-  items.forEach(function(e){e.style.display=v?'flex':'none';});
-  main.style.transform=v?'rotate(45deg)':'none';
-  main.setAttribute('aria-expanded',v?'true':'false');
-}
-main.addEventListener('click',function(){set(!open);});
-scrim.addEventListener('click',function(){set(false);});
-window.addEventListener('pageshow',function(){set(false);});
-})();"""
-
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
@@ -93,9 +57,6 @@ window.addEventListener('pageshow',function(){set(false);});
                 try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}
                 return true
             }
-            override fun onPageFinished(v: WebView, url: String) {
-                if (!url.contains("phone.html") && !url.contains("clock.html")) v.evaluateJavascript(fab, null)
-            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(o: String, cb: GeolocationPermissions.Callback) { cb.invoke(o, true, false) }
@@ -109,7 +70,12 @@ window.addEventListener('pageshow',function(){set(false);});
             override fun onPermissionRequest(r: PermissionRequest) { runOnUiThread { r.grant(r.resources) } }
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
+            override fun handleOnBackPressed() {
+                // 즐겨찾기 창이 열려 있으면 그것부터 닫는다
+                web.evaluateJavascript("(function(){if(document.body.classList.contains('bm-open')){closeFav();return 1}return 0})()") { r ->
+                    if (r != "1") { if (web.canGoBack()) web.goBack() else finish() }
+                }
+            }
         })
         askPerms()
         web.loadUrl(urlFrom(intent))

@@ -37,7 +37,7 @@
 
     /* 홈 */
     .home-logo {
-      align-self: center; margin-top: 12vh; padding: 0 4px; font-size: 40px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.3;
+      align-self: center; margin-top: 5vh; padding: 0 4px; font-size: 40px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.3;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
@@ -49,7 +49,9 @@
     .home-search input::placeholder { color: var(--text2); }
     .home-search svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
     .home-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 8px; }
-    .home-item { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; color: var(--text); font-size: 13px; font-family: inherit; }
+    .home-label { font-size: 12px; color: var(--text2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-height: 700px) { .home-grid { gap: 10px 8px; } .home-icon { width: 48px; height: 48px; } }
+    .home-item { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; color: var(--text); font-size: 13px; font-family: inherit; }
     .home-icon { width: 56px; height: 56px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
     .home-icon svg { width: 26px; height: 26px; }
     .home-item:active .home-icon { background: var(--surface2); }
@@ -61,8 +63,14 @@
     body.bm-open .bm-wrap { display:block; }
     body.bm-open .bm-sheet-back { display:block; }
     /* 홈: 스크롤 없이 한 화면에 (검색 결과가 나올 때만 스크롤 허용) */
-    #home { padding-bottom: 24px; }
-    #home:not(.searching) { height: 100dvh; overflow: hidden; }
+    #home { padding-bottom: 88px; }
+    #home:not(.searching) { height: 100dvh; overflow-y: auto; }
+    .fav-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 32px); max-width: 398px; height: 48px;
+      display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      color: var(--text); font-size: 15px; font-family: inherit; cursor: pointer; z-index: 100; }
+    .fav-bar svg { width: 20px; height: 20px; }
+    .fav-bar:active { background: var(--surface2); }
+    #home.searching .fav-bar { display: none; }
     @media (max-height: 600px) { .home-logo { margin-top: 4vh; } }
     .bm-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; font-size:13px; color:var(--text2); }
     .bm-head button { background:none; border:none; color:var(--accent); font-size:13px; font-family:inherit; cursor:pointer; padding:2px 4px; }
@@ -596,6 +604,11 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
   </div>
   <div class="home-grid" id="home-grid"></div>
+  <button type="button" class="fav-bar" onclick="openFav()" aria-label="즐겨찾기 열기">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.245l1.179-6.873l-5-4.867l6.9-1l3.086-6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></svg>
+    <span>즐겨찾기</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6l6 6"/></svg>
+  </button>
   <div id="all-search-result" style="display:none;flex-direction:column;gap:8px"></div>
 </div>
 
@@ -971,7 +984,7 @@
 <div class="screen" id="bday">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px">
     <div style="font-size:16px;font-weight:600">📋 멤버 명단</div>
-    <button class="item-edit" style="font-size:14px;padding:6px 12px;width:auto" onclick="bdOpenManual()">📖 메뉴얼</button>
+    <div style="display:flex;gap:6px"><button class="item-edit" id="bd-del-btn" style="font-size:14px;padding:6px 12px;width:auto" onclick="bdOpenDeleted()">🗑 삭제 내역</button><button class="item-edit" style="font-size:14px;padding:6px 12px;width:auto" onclick="bdOpenManual()">📖 메뉴얼</button></div>
   </div>
   <div id="bd-count" style="font-size:14px;color:var(--text2);padding:0 4px;margin-top:-8px"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1020,6 +1033,19 @@
   <div class="memo-input" id="bd-op-view" style="flex:none;min-height:200px;white-space:pre-wrap;overflow-y:auto;line-height:1.6"><span style="color:var(--text2)">버튼을 누르면 여기에 남은 일수 메시지가 나와요</span></div>
   <textarea id="bd-op-output" style="display:none" readonly></textarea>
   <button class="ledger-add-btn" onclick="bdOpCopy()">📋 남은 일수 메시지 복사</button>
+</div>
+
+<!-- 노래 모임 삭제 내역 -->
+<div class="sch-edit-overlay" id="bd-deleted-modal" style="display:none" onclick="if(event.target===this)bdCloseDeleted()">
+  <div class="sch-edit-box" style="max-height:85vh;overflow-y:auto">
+    <div class="sch-edit-title">🗑 삭제한 멤버 내역</div>
+    <div style="font-size:13px;color:var(--text2)">삭제한 멤버는 최근 200명까지 여기에 보관돼요. 복구(↩️)하거나 완전히 지울 수(🗑) 있어요.</div>
+    <div class="dd-list" id="bd-del-list" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="ledger-add-btn" id="bd-del-clear" onclick="bdDelClear()">전체 비우기</button>
+      <button class="ledger-add-btn" onclick="bdCloseDeleted()">닫기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 노래 모임 메뉴얼 -->
@@ -1645,11 +1671,34 @@ function bmDelete(i) {
 let currentTab = 'home';
 
 // 홈 화면의 탭 바로가기
+// 기기 기본 앱을 여는 바로가기 (카메라 · 갤러리 · 녹음)
+const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+const EXTRA_APPS = [
+  { id: 'camera',   label: '카메라', svg: SVG_OPEN + '<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>' },
+  { id: 'gallery',  label: '갤러리', svg: SVG_OPEN + '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>' },
+  { id: 'recorder', label: '녹음',   svg: SVG_OPEN + '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>' },
+];
+// 전화 · 문자 · 알람: 별도 화면으로 이동
+const LINK_APPS = [
+  { label: '전화', href: '/assets/phone.html',      svg: SVG_OPEN + '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2a16 16 0 0 1-15-15a2 2 0 0 1 2-2"/></svg>' },
+  { label: '문자', href: '/assets/phone.html#sms',  svg: SVG_OPEN + '<path d="M8 9h8M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/></svg>' },
+  { label: '알람', href: '/assets/clock.html',      svg: SVG_OPEN + '<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M7 4L4.25 6"/><path d="M17 4l2.75 2"/></svg>' },
+];
+function goPage(u) { location.href = u; }
+function openApp(id) {
+  if (window.Android && Android.openApp) Android.openApp(id);
+  else alert('앱에서만 열 수 있어요');
+}
 function renderHomeGrid() {
-  document.getElementById('home-grid').innerHTML = getVisibleTabs().map(t => `
-    <button type="button" class="home-item" aria-label="${t.label}" title="${t.label}" onclick="switchTab('${t.id}')">
-      <span class="home-icon">${t.svg}</span>
-    </button>`).join('');
+  const item = (label, svg, click) => `
+    <button type="button" class="home-item" aria-label="${label}" onclick="${click}">
+      <span class="home-icon">${svg}</span>
+      <span class="home-label">${label}</span>
+    </button>`;
+  document.getElementById('home-grid').innerHTML =
+    LINK_APPS.map(t => item(t.label, t.svg, `goPage('${t.href}')`)).join('') +
+    EXTRA_APPS.map(t => item(t.label, t.svg, `openApp('${t.id}')`)).join('') +
+    getVisibleTabs().map(t => item(t.label, t.svg, `switchTab('${t.id}')`)).join('');
 }
 
 function renderTabBar() {
@@ -4085,10 +4134,73 @@ function bdHistHtml(m) {
   }).join('') + (h.length > 12 ? '<div style="color:var(--text2);font-size:12px">… 이전 기록 ' + (h.length - 12) + '건</div>' : '');
 }
 
+// 삭제 내역: 삭제한 멤버를 따로 보관해 두고, 복구하거나 완전히 지울 수 있게 한다
+let bdDeleted = [];
+function bdLoadDeleted() {
+  try { bdDeleted = JSON.parse(localStorage.getItem('pb-bday-deleted') || '[]') || []; } catch (e) { bdDeleted = []; }
+}
+function bdSaveDeleted() { localStorage.setItem('pb-bday-deleted', JSON.stringify(bdDeleted)); bdUpdateDelBtn(); }
+function bdUpdateDelBtn() {
+  const b = document.getElementById('bd-del-btn');
+  if (b) b.textContent = '🗑 삭제 내역' + (bdDeleted.length ? ' ' + bdDeleted.length : '');
+}
+function bdDelPush(member) {
+  const k = Date.now() + '-' + Math.floor(Math.random() * 1e6);
+  bdDeleted.push({ k, at: Date.now(), m: member });
+  if (bdDeleted.length > 200) bdDeleted = bdDeleted.slice(-200);
+  bdSaveDeleted();
+  return k;
+}
+function bdDelDrop(k) { bdDeleted = bdDeleted.filter(x => x.k !== k); bdSaveDeleted(); }
+function bdOpenDeleted() { bdDelRender(); document.getElementById('bd-deleted-modal').style.display = 'flex'; }
+function bdCloseDeleted() { document.getElementById('bd-deleted-modal').style.display = 'none'; }
+function bdDelRender() {
+  const el = document.getElementById('bd-del-list');
+  document.getElementById('bd-del-clear').style.display = bdDeleted.length ? '' : 'none';
+  if (!bdDeleted.length) { el.innerHTML = '<div class="empty-hint"><span>🗑</span>삭제한 내역이 없어요</div>'; return; }
+  const md = ts => { const d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  el.innerHTML = bdDeleted.slice().reverse().map(x => {
+    const m = x.m || {};
+    let last = '';
+    try { const d = bdToDate(m.last); if (!isNaN(d)) last = ' · 마지막 참석 ' + (d.getMonth() + 1) + '/' + d.getDate(); } catch (e) {}
+    return `<div class="dd-item">
+      <div class="dd-info">
+        <div class="dd-title" style="white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere">${escHtml(m.name || '')}</div>
+        <div class="dd-date">${m.info ? escHtml(m.info) + ' · ' : ''}삭제 ${md(x.at)}${last}</div>
+      </div>
+      <button class="item-edit" aria-label="복구" onclick="bdDelRestore('${x.k}')">↩️</button>
+      <button class="item-edit" aria-label="완전 삭제" onclick="bdDelRemove('${x.k}')">🗑</button>
+    </div>`;
+  }).join('');
+}
+function bdDelRestore(k) {
+  const x = bdDeleted.find(v => v.k === k);
+  if (!x) return;
+  if (bdMembers.some(m => bdNameKey(m.name) === bdNameKey(x.m.name))) {
+    alert('⚠️ 같은 닉네임이 이미 등록돼 있어서 복구할 수 없어요\n\n· ' + x.m.name);
+    return;
+  }
+  bdMembers.push(x.m);
+  bdSaveMembers(); bdRenderList();
+  bdDelDrop(k); bdDelRender();
+  showToast('↩️ ' + x.m.name + '님 복구했어요');
+}
+function bdDelRemove(k) {
+  const x = bdDeleted.find(v => v.k === k);
+  if (!x) return;
+  if (!confirm(x.m.name + '님의 삭제 내역을 완전히 지울까요?\n(다시 복구할 수 없어요)')) return;
+  bdDelDrop(k); bdDelRender();
+}
+function bdDelClear() {
+  if (!bdDeleted.length) return;
+  if (!confirm('삭제 내역 ' + bdDeleted.length + '건을 모두 지울까요?\n(다시 복구할 수 없어요)')) return;
+  bdDeleted = []; bdSaveDeleted(); bdDelRender();
+}
+
 // 삭제 되돌리기
 let bdUndoData = null, bdUndoTimer = null;
-function bdShowUndo(member, index) {
-  bdUndoData = { member, index };
+function bdShowUndo(member, index, k) {
+  bdUndoData = { member, index, k };
   let bar = document.getElementById('bd-undo');
   if (!bar) {
     bar = document.createElement('div');
@@ -4103,13 +4215,14 @@ function bdShowUndo(member, index) {
 }
 function bdUndoDelete() {
   if (!bdUndoData) return;
-  const { member, index } = bdUndoData;
+  const { member, index, k } = bdUndoData;
   if (bdMembers.some(x => bdNameKey(x.name) === bdNameKey(member.name))) {
     alert('⚠️ 같은 닉네임이 이미 등록돼 있어서 되돌릴 수 없어요\n\n· ' + member.name);
   } else {
     bdMembers.splice(Math.min(index, bdMembers.length), 0, member);
     bdSaveMembers(); bdRenderList();
     showToast('↩️ ' + member.name + '님 복구했어요');
+    if (k) bdDelDrop(k);
   }
   document.getElementById('bd-undo').style.display = 'none';
   clearTimeout(bdUndoTimer); bdUndoData = null;
@@ -4402,7 +4515,7 @@ function bdDelete(id) {
   bdMsgSkip.delete(id);
   bdSaveMembers();
   bdRenderList();
-  bdShowUndo(m, idx);
+  bdShowUndo(m, idx, bdDelPush(m));
 }
 
 function bdExcuse(id) {
@@ -4673,6 +4786,8 @@ document.getElementById('bd-over').checked = localStorage.getItem('pb-bday-over'
 document.getElementById('bd-head').value = localStorage.getItem('pb-bday-head') ?? BD_DEFAULT_HEAD;
 document.getElementById('bd-foot').value = localStorage.getItem('pb-bday-foot') ?? BD_DEFAULT_FOOT;
 bdLoad();
+bdLoadDeleted();
+bdUpdateDelBtn();
 bdRenderList();
 bdResetNewDate();
 bdSetAddMode(localStorage.getItem('pb-bday-addmode') || 'split');
