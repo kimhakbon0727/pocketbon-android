@@ -31,6 +31,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
     <queries>
+        <!-- 설치된 앱 이름으로 앱을 찾기 위해 런처 앱 목록 조회를 허용 -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <package android:name="com.sec.android.app.voicenote"/>
         <package android:name="com.google.android.apps.recorder"/>
         <package android:name="com.sec.android.gallery3d"/>
@@ -107,6 +112,11 @@
         <!-- 시계: 알람 · 타이머 -->
         <activity android:name=".RingActivity" android:exported="false" android:launchMode="singleTask"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
+        <!-- 위젯 투명도 설정 화면 -->
+        <activity android:name=".WidgetConfigActivity" android:exported="true" android:label="위젯 투명도">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+        </activity>
+
         <!-- 홈 화면 위젯 -->
         <receiver android:name=".PocketWidget" android:exported="true" android:label="PocketBon">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>

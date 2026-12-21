@@ -9,4 +9,6 @@
     android:previewLayout="@layout/widget_pocketbon"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:configure="com.pocketbon.app.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
     android:description="@string/widget_desc"/>

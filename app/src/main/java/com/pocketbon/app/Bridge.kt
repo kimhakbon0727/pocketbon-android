@@ -310,7 +310,9 @@ class Bridge(private val a: MainActivity) {
         val pkg = mapOf(
             "kakaotalk" to "com.kakao.talk", "kakaotaxi" to "com.kakao.taxi", "navermap" to "com.nhn.android.nmap",
             "kakaosubway" to "com.kakao.subway", "gov24" to "kr.go.minwon.m")[kind]
-        if (pkg != null) { a.runOnUiThread { launchOrStore(pkg) }; return true }
+        // 패키지 이름을 확신할 수 없는 앱은 '설치된 앱 이름'으로도 찾는다
+        val labels = if (kind == "kakaosubway") listOf("카카오지하철", "KakaoMetro") else emptyList()
+        if (pkg != null) { a.runOnUiThread { launchOrStore(pkg, labels) }; return true }
         val list = ArrayList<android.content.Intent>()
         when (kind) {
             "camera" -> {
@@ -346,12 +348,23 @@ class Bridge(private val a: MainActivity) {
         return true
     }
 
-    private fun launchOrStore(pkg: String) {
+    private fun launchOrStore(pkg: String, labels: List<String> = emptyList()) {
         try {
-            val li = a.packageManager.getLaunchIntentForPackage(pkg)
+            val pm = a.packageManager
+            var li = pm.getLaunchIntentForPackage(pkg)
+            if (li == null && labels.isNotEmpty()) {
+                // 패키지 이름이 달라도, 설치된 앱 중 이름이 같은 앱을 찾아 연다
+                val main = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                val hit = pm.queryIntentActivities(main, 0).firstOrNull { r ->
+                    val name = r.loadLabel(pm).toString().replace(" ", "")
+                    labels.any { name.contains(it.replace(" ", ""), ignoreCase = true) }
+                }
+                if (hit != null) li = pm.getLaunchIntentForPackage(hit.activityInfo.packageName)
+            }
             if (li != null) { a.startActivity(li); return }
             android.widget.Toast.makeText(a, "설치되어 있지 않아 스토어를 열어요", android.widget.Toast.LENGTH_SHORT).show()
-            a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)))
+            val uri = if (labels.isNotEmpty()) "market://search?q=" + Uri.encode(labels[0]) + "&c=apps" else "market://details?id=" + pkg
+            a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(uri)))
         } catch (e: Exception) {
             try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg))) } catch (x: Exception) {}
         }
