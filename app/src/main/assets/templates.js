@@ -160,6 +160,8 @@ Object.assign(TPL_NAME, { board: '게시판', rec: '기록장', count: '카운�
 document.head.insertAdjacentHTML('beforeend', `<style>
   .toast { z-index:400; }
   #tp-item { z-index:263; }
+  .tp-shot { border:2px dashed var(--border); border-radius:18px; padding:12px; pointer-events:none; }
+  .tp-make { position:sticky; bottom:-40px; padding:12px 0 40px; background:var(--bg); }
   .tp-chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; }
   .tp-chip { flex:none; padding:7px 13px; border-radius:18px; border:1px solid var(--border); background:var(--surface); color:var(--text2); font-size:13px; font-family:inherit; cursor:pointer; }
   .tp-chip.sel { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -227,8 +229,7 @@ function drawPicker() {
   $('tp-grid').innerHTML = L.map(t => `<button type="button" class="mm-tpl-card" data-act="use" data-v="${t.id}"><span>${t.emoji}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join('') || '<div class="mm-note">찾는 템플릿이 없어요. "직접 만들기"를 써 보세요.</div>';
 }
 
-function startTemplate(id) {
-  const p = byId(id); if (!p) return;
+function newData(p) {
   const data = {};
   if (p.tpl === 'page') data.body = p.body || '';
   if (p.tpl === 'list') data.items = (p.items || []).map(t => ({ t, d: false }));
@@ -237,10 +238,88 @@ function startTemplate(id) {
   if (p.tpl === 'count') { data.goal = p.goal; data.daily = p.daily; data.log = {}; data.n = 0; }
   if (p.tpl === 'habit') { data.habits = p.habits.map(t => ({ id: uid(), t })); data.done = {}; }
   if (p.tpl === 'pick') data.options = p.options.slice();
+  return data;
+}
+function startTemplate(id) {
+  const p = byId(id); if (!p) return;
+  const data = newData(p);
   const named = !['app', 'web', 'page', 'list', 'custom', 'board-blank', 'cnt', 'pick-blank'].includes(p.id);
   meDraft = { id: '', tpl: p.tpl, name: named ? p.name : '', icon: p.icon, data };
   renderEditor(); mmShow('menu-edit');
 }
+
+/* ---------- 미리보기: 예시 데이터를 넣은 실제 화면 + 구성 설명 ---------- */
+function sampleData(p) {
+  const d = newData(p), day = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
+  if (p.tpl === 'list') { if (!d.items.length) d.items = ['첫 번째 항목', '두 번째 항목', '세 번째 항목'].map(t => ({ t, d: false })); d.items[0].d = true; }
+  if (p.tpl === 'page' && !d.body) d.body = '여기에 안내 글을 적어요.\n\n주소는 눌러서 열 수 있어요.\nhttps://example.com';
+  if (p.tpl === 'board') d.posts = [['첫 번째 글 (상단 고정)', 0, true, 2], ['두 번째 글', 1, false, 0], ['세 번째 글', 2, false, 1]].map(([title, i, pin, n]) =>
+    ({ id: 's' + i, title, body: '', pin, at: Date.now() - i * 86400000, cat: d.cats.length ? d.cats[i % d.cats.length] : '', comments: Array(n).fill({ t: '', at: 0 }) }));
+  if (p.tpl === 'rec') d.items = [1, 2, 3].map(i => {
+    const v = {};
+    (d.fields || p.fields).forEach(f => {
+      v[f.key] = ({ text: f.label + ' 예시 ' + i, long: f.label + ' 예시', num: String(10 * i), money: String(10000 * i), date: day(1 - i), due: day(i * 5 - 3),
+        time: '0' + (6 + i) + ':00', select: (f.opts || [])[(i - 1) % (f.opts || [1]).length], check: i === 3, star: String(6 - i), url: 'https://example.com', tel: '010-0000-000' + i })[f.type];
+    });
+    return { id: 's' + i, at: i, v };
+  });
+  if (p.tpl === 'count') { d.n = 3; d.log = { [day(0)]: 3, [day(-1)]: 5 }; }
+  if (p.tpl === 'habit') {
+    if (!d.habits.length) d.habits = ['습관 예시 1', '습관 예시 2'].map((t, i) => ({ id: 's' + i, t }));
+    d.habits.forEach((h, i) => [0, -1, -3].slice(i % 2).forEach(n => (d.done[day(n)] = d.done[day(n)] || []).push(h.id)));
+  }
+  if (p.tpl === 'pick' && !d.options.length) d.options = ['항목 1', '항목 2', '항목 3'];
+  return d;
+}
+/* 실제 메뉴 화면을 잠깐 그려서 복사해 온다 (저장하지 않음) */
+function snapshot(p) {
+  const keep = { cvId, view, viewId, rolled, html: $('cv-body').innerHTML, title: $('cv-title').textContent };
+  const temp = { id: '__preview', tpl: p.tpl, name: p.name, icon: p.icon, data: sampleData(p) };
+  let box;
+  menuCustom.push(temp);
+  try {
+    cvId = temp.id; renderCustomView();
+    box = $('cv-body').cloneNode(true);
+  } finally {
+    menuCustom.splice(menuCustom.indexOf(temp), 1);
+    ({ cvId, view, viewId, rolled } = keep);
+    $('cv-body').innerHTML = keep.html; $('cv-title').textContent = keep.title;
+  }
+  box.querySelectorAll('*').forEach(e => ['id', 'data-act', 'onclick', 'onkeydown'].forEach(a => e.removeAttribute(a)));
+  return box.innerHTML;
+}
+function facts(p) {
+  if (p.tpl === 'app') return ['설치된 앱을 하나 골라 홈에서 바로 열어요'];
+  if (p.tpl === 'web') return ['정한 웹 주소를 홈에서 바로 열어요'];
+  if (p.tpl === 'page') return ['글을 자유롭게 고쳐 쓸 수 있어요', '주소는 눌러서 열려요'];
+  if (p.tpl === 'list') return ['항목 추가·체크·삭제', '완료한 항목 한 번에 지우기'];
+  if (p.tpl === 'board') return ['글쓰기·수정·삭제', '댓글, 상단 고정, 검색', p.cats.length ? '말머리: ' + p.cats.join(', ') : '말머리는 만들 때 직접 정해요'];
+  if (p.tpl === 'count') return ['동그라미를 누르면 +1', p.goal ? '목표 ' + p.goal + ' (바꿀 수 있어요)' : '목표를 정할 수 있어요', p.daily ? '매일 0부터 새로 시작' : '숫자가 계속 쌓여요'];
+  if (p.tpl === 'habit') return ['습관 추가·삭제', '최근 7일 체크 현황'];
+  if (p.tpl === 'pick') return ['항목 추가·삭제', '뽑기를 누르면 하나를 골라 줘요'];
+  if (p.id === 'custom') return ['입력 칸의 이름과 종류를 직접 정해요', Object.values(TYPE_NAME).join(', ')];
+  const has = k => p.fields.find(f => f.key === k);
+  return ['입력 칸: ' + p.fields.map(f => f.label + ' (' + TYPE_NAME[f.type] + ')').join(', '),
+    p.sum ? '위쪽에 ' + (p.sumLabel || (p.sign ? '잔액' : '합계')) + ' 자동 계산' : '',
+    p.filter ? has(p.filter).label + '별로 골라 보기' : '',
+    p.fields.some(f => f.type === 'due') ? '남은 날짜(D-day) 표시' : '',
+    p.done ? '"' + has(p.done).label + '" 체크한 기록은 아래로 내려가요' : '',
+    '검색, 수정, 삭제'].filter(Boolean);
+}
+let pickScroll = 0;
+function previewTemplate(id) {
+  const p = byId(id); if (!p) return;
+  pickScroll = $('me-body').scrollTop;
+  meStage = 'preview';
+  const shot = ['app', 'web'].includes(p.tpl) ? '' : `<div class="mm-lab">완성 화면 (예시 데이터)</div><div class="tp-shot" inert>${snapshot(p)}</div>`;
+  setEditor(p.emoji + ' ' + p.name, `${shot}<div class="mm-lab">구성</div>${facts(p).map(t => `<div class="cv-item">${esc(t)}</div>`).join('')}
+    <div class="tp-make"><button type="button" class="mm-save" style="margin:0" data-act="make" data-v="${p.id}">이 템플릿으로 만들기</button></div>`);
+}
+const baseEditorBack = editorBack;
+window.editorBack = function () {
+  if (meStage === 'preview') { openTplPicker(); $('me-body').scrollTop = pickScroll; return; }
+  baseEditorBack();
+};
 
 /* ---------- 메뉴 설정 화면 (템플릿별 추가 설정) ---------- */
 const TYPE_NAME = { text: '한 줄 글', long: '긴 글', num: '숫자', money: '금액', date: '날짜', due: '예정일(D-day)', time: '시간', select: '선택', check: '체크', star: '별점', url: '웹 주소', tel: '전화번호' };
@@ -499,7 +578,8 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, v = el.dataset.v;
   if (a === 'cat') { pickCat = v; openTplPicker(); }
-  else if (a === 'use') startTemplate(v);
+  else if (a === 'use') previewTemplate(v);
+  else if (a === 'make') startTemplate(v);
   else if (a === 'fadd') { meSyncDraft(); meDraft.data.fields.push({ key: 'f' + uid(), label: '', type: 'text' }); renderEditor(); }
   else if (a === 'fdel') { meSyncDraft(); if (meDraft.data.fields.length > 1) meDraft.data.fields.splice(+v, 1); renderEditor(); }
   else if (a === 'close') closeSub();
