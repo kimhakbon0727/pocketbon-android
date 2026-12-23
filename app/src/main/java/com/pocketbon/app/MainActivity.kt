@@ -2,6 +2,7 @@ package com.pocketbon.app
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.RingtoneManager
@@ -9,11 +10,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.webkit.*
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
@@ -35,6 +38,11 @@ class MainActivity : AppCompatActivity() {
         val uri = if (picked == null || picked == Settings.System.DEFAULT_ALARM_ALERT_URI) null else picked   // 기본 알람음은 빈 값으로 저장
         val title = if (uri == null) "기본 알람음" else try { RingtoneManager.getRingtone(this, uri)?.getTitle(this) ?: "" } catch (e: Exception) { "" }
         web.evaluateJavascript("window.onSoundPicked&&onSoundPicked(" + JSONObject.quote(uri?.toString() ?: "") + "," + JSONObject.quote(title) + ")", null)
+    }
+    /** 음성인식 (폰의 기본 음성 입력 화면) → 알아들은 후보 문장들을 화면(JS)으로 돌려준다 */
+    private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val list = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) ?: return@registerForActivityResult
+        web.evaluateJavascript("window.onVoiceResult&&onVoiceResult(" + JSONArray(list).toString() + ")", null)
     }
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
@@ -110,6 +118,18 @@ class MainActivity : AppCompatActivity() {
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "알람음"))
         } catch (e: Exception) {}
+    }
+
+    fun startVoice() {
+        try {
+            voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "말씀하세요"))
+        } catch (e: ActivityNotFoundException) {
+            web.evaluateJavascript("window.onVoiceUnavailable&&onVoiceUnavailable()", null)
+        }
     }
 
     fun hasRole(r: String) = getSystemService(RoleManager::class.java).isRoleHeld(r)

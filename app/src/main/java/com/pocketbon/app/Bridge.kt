@@ -41,6 +41,8 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface fun requestDefaults() { a.runOnUiThread { a.requestRoles() } }
 
+    @JavascriptInterface fun startVoice() { a.runOnUiThread { a.startVoice() } }
+
     @JavascriptInterface fun call(n: String) {
         a.runOnUiThread {
             try { a.getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", n, null), Bundle()) }
