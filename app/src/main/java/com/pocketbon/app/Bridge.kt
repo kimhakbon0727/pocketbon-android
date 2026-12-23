@@ -348,6 +348,31 @@ class Bridge(private val a: MainActivity) {
         return true
     }
 
+    /** 설치된 앱 목록(런처에 보이는 앱) → [{p: 패키지, l: 이름}] 이름순 */
+    @JavascriptInterface fun installedApps(): String {
+        val pm = a.packageManager
+        val main = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val arr = JSONArray()
+        pm.queryIntentActivities(main, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { it.first != a.packageName }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+            .forEach { arr.put(JSONObject().put("p", it.first).put("l", it.second)) }
+        return arr.toString()
+    }
+
+    /** 패키지 이름으로 앱 실행 (설치돼 있지 않으면 스토어) */
+    @JavascriptInterface fun openPkg(pkg: String): Boolean { a.runOnUiThread { launchOrStore(pkg) }; return true }
+
+    /** http/https 주소만 브라우저로 연다 */
+    @JavascriptInterface fun openUrl(url: String): Boolean {
+        val u = url.trim()
+        if (!(u.startsWith("http://") || u.startsWith("https://"))) return false
+        a.runOnUiThread { try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(u))) } catch (e: Exception) {} }
+        return true
+    }
+
     private fun launchOrStore(pkg: String, labels: List<String> = emptyList()) {
         try {
             val pm = a.packageManager

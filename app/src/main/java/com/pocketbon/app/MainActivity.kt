@@ -71,8 +71,8 @@ class MainActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // 즐겨찾기 창이 열려 있으면 그것부터 닫는다
-                web.evaluateJavascript("(function(){if(document.body.classList.contains('bm-open')){closeFav();return 1}return 0})()") { r ->
+                // 열려 있는 창(메뉴 관리, 즐겨찾기 등)이 있으면 그것부터 닫는다
+                web.evaluateJavascript("(function(){return (window.pbBack && pbBack()) ? 1 : 0})()") { r ->
                     if (r != "1") { if (web.canGoBack()) web.goBack() else finish() }
                 }
             }

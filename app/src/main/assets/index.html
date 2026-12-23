@@ -57,6 +57,48 @@
     .home-item:active .home-icon { background: var(--surface2); }
     #home.searching .home-logo { margin-top: 0; font-size: 28px; }
     /* 즐겨찾기 */
+    /* 메뉴 관리 · 내가 만든 메뉴 화면 */
+    .mm-overlay { display:none; position:fixed; top:0; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:var(--bg); flex-direction:column; }
+    #menu-mgr { z-index:260; } #custom-view { z-index:262; } #menu-edit { z-index:265; }
+    .mm-head { display:flex; align-items:center; gap:8px; padding:14px 12px; border-bottom:1px solid var(--border); font-size:17px; font-weight:700; }
+    .mm-head b { flex:1; font-size:17px; }
+    .mm-head button { background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; padding:4px 8px; font-family:inherit; }
+    .mm-head .mm-add { color:var(--accent); font-size:14px; font-weight:600; }
+    .mm-body { flex:1; overflow-y:auto; padding:12px 16px 40px; }
+    .mm-note { font-size:13px; color:var(--text2); margin:8px 0; line-height:1.5; }
+    .mm-row { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); }
+    .mm-row.off .mm-nm, .mm-row.off .mm-ic { opacity:.45; }
+    .mm-ic { width:36px; height:36px; border-radius:10px; background:var(--surface2); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none; }
+    .mm-ic svg { width:20px; height:20px; }
+    .mm-nm { flex:1; min-width:0; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .mm-nm small { display:block; font-size:11px; color:var(--text2); }
+    .mm-btn { width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:14px; cursor:pointer; flex:none; padding:0; }
+    .mm-btn:disabled { opacity:.35; }
+    .mm-tg { width:46px; height:26px; border-radius:13px; background:var(--surface2); border:1px solid var(--border); position:relative; flex:none; cursor:pointer; transition:background .2s; }
+    .mm-tg::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .2s; }
+    .mm-tg.on { background:var(--accent); } .mm-tg.on::after { left:23px; }
+    .mm-lab { font-size:13px; color:var(--text2); margin:16px 0 6px; }
+    .mm-in { width:100%; box-sizing:border-box; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; font-family:inherit; outline:none; margin-bottom:6px; }
+    textarea.mm-in { resize:vertical; line-height:1.5; }
+    .mm-icons { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+    .mm-icsel { height:44px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+    .mm-icsel svg { width:22px; height:22px; }
+    .mm-icsel.sel { border:2px solid var(--accent); color:var(--accent); }
+    .mm-pick { width:100%; display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; font-family:inherit; cursor:pointer; }
+    .mm-save { display:block; width:100%; margin-top:22px; padding:14px; border-radius:14px; border:none; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .mm-del { display:block; width:100%; margin-top:12px; padding:12px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--danger); font-size:14px; cursor:pointer; font-family:inherit; }
+    .mm-tpl { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .mm-tpl-card { display:flex; flex-direction:column; align-items:center; gap:4px; padding:20px 10px; border-radius:16px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; font-family:inherit; }
+    .mm-tpl-card span { font-size:30px; } .mm-tpl-card b { font-size:15px; } .mm-tpl-card small { font-size:12px; color:var(--text2); }
+    .mm-app { display:block; width:100%; text-align:left; padding:14px 4px; border:none; border-bottom:1px solid var(--border); background:none; color:var(--text); font-size:15px; font-family:inherit; cursor:pointer; }
+    .cv-page { white-space:pre-wrap; word-break:break-word; font-size:16px; line-height:1.7; }
+    .cv-page a { color:var(--accent); text-decoration:underline; }
+    .cv-add { display:flex; gap:8px; margin-bottom:12px; }
+    .cv-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .cv-ck { width:24px; height:24px; border-radius:8px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; flex:none; cursor:pointer; }
+    .cv-ck.on { background:var(--accent); border-color:var(--accent); }
+    .cv-tx { flex:1; font-size:16px; word-break:break-word; cursor:pointer; }
+    .cv-item.done .cv-tx { color:var(--text2); text-decoration:line-through; }
     .bm-sheet-back { display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,.55); z-index:249; }
     .bm-wrap { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:430px; max-height:75vh; overflow-y:auto;
       padding:16px 16px 28px; background:var(--surface); border:1px solid var(--border); border-bottom:none; border-radius:20px 20px 0 0; z-index:250; }
@@ -1343,6 +1385,20 @@
   </div>
 
   <div class="settings-section">
+    <div class="settings-title">🧩 메뉴 관리</div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="openMenuMgr()" style="cursor:pointer">
+        <div class="settings-row-icon">🧩</div>
+        <div class="settings-row-info">
+          <div class="settings-row-label">메인 메뉴 관리</div>
+          <div class="settings-row-desc">메뉴 숨기기·순서 바꾸기, 앱·웹·페이지·체크리스트 메뉴 만들기</div>
+        </div>
+        <span style="color:var(--text2)">›</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
     <div class="settings-title">🗂️ 탭 관리</div>
     <div class="settings-card" id="tab-settings-list"></div>
   </div>
@@ -1446,6 +1502,20 @@
       <button class="modal-btn danger-btn" onclick="doClearAll()">전체 삭제</button>
     </div>
   </div>
+</div>
+
+<!-- 메뉴 관리 / 내가 만든 메뉴 -->
+<div class="mm-overlay" id="menu-mgr">
+  <div class="mm-head"><button type="button" aria-label="뒤로" onclick="closeMenuMgr()">←</button><b>메뉴 관리</b><button type="button" class="mm-add" onclick="openTplPicker()">+ 메뉴 만들기</button></div>
+  <div class="mm-body" id="mm-list"></div>
+</div>
+<div class="mm-overlay" id="custom-view">
+  <div class="mm-head"><button type="button" aria-label="뒤로" onclick="closeCustomView()">←</button><b id="cv-title"></b><button type="button" aria-label="수정" onclick="cvEdit()">✏️</button></div>
+  <div class="mm-body" id="cv-body"></div>
+</div>
+<div class="mm-overlay" id="menu-edit">
+  <div class="mm-head"><button type="button" aria-label="뒤로" onclick="editorBack()">←</button><b id="me-title"></b></div>
+  <div class="mm-body" id="me-body"></div>
 </div>
 
 <!-- 즐겨찾기: 빠른 실행 버튼의 ⭐ 로 열리는 시트 -->
@@ -1686,25 +1756,258 @@ const EXTRA_APPS = [
 ];
 // 전화 · 문자 · 알람: 별도 화면으로 이동
 const LINK_APPS = [
-  { label: '전화', href: '/assets/phone.html',      svg: SVG_OPEN + '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2a16 16 0 0 1-15-15a2 2 0 0 1 2-2"/></svg>' },
-  { label: '문자', href: '/assets/phone.html#sms',  svg: SVG_OPEN + '<path d="M8 9h8M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/></svg>' },
-  { label: '알람', href: '/assets/clock.html',      svg: SVG_OPEN + '<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M7 4L4.25 6"/><path d="M17 4l2.75 2"/></svg>' },
+  { id: 'phone', label: '전화', href: '/assets/phone.html',      svg: SVG_OPEN + '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2a16 16 0 0 1-15-15a2 2 0 0 1 2-2"/></svg>' },
+  { id: 'sms',   label: '문자', href: '/assets/phone.html#sms',  svg: SVG_OPEN + '<path d="M8 9h8M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/></svg>' },
+  { id: 'alarm', label: '알람', href: '/assets/clock.html',      svg: SVG_OPEN + '<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M7 4L4.25 6"/><path d="M17 4l2.75 2"/></svg>' },
 ];
 function goPage(u) { location.href = u; }
 function openApp(id) {
   if (window.Android && Android.openApp) Android.openApp(id);
   else alert('앱에서만 열 수 있어요');
 }
+/* ===================== 메뉴 관리 (메인 메뉴를 직접 만들고 정리) ===================== */
+const TPL_NAME = { app: '앱 바로가기', web: '웹 바로가기', page: '페이지', list: '체크리스트' };
+const ICON_SET = {
+  star: '<path d="M12 17.75l-6.172 3.245l1.179-6.873l-5-4.867l6.9-1l3.086-6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>',
+  home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+  heart: '<path d="M19.5 12.572l-7.5 7.428l-7.5-7.428a5 5 0 1 1 7.5-6.566a5 5 0 1 1 7.5 6.572"/>',
+  cart: '<circle cx="6" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><path d="M17 17H6V3H4"/><path d="M6 5l14 1l-1 7H6"/>',
+  bike: '<circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><circle cx="15" cy="5" r="1"/><path d="M12 19v-4l-3-3l5-4l2 3h3"/>',
+  world: '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/>',
+  book: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/>',
+  file: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>',
+  check: '<path d="M9.6 20H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8M14 19l2 2l4-4M9 8h4M9 12h2"/>',
+  music: '<circle cx="6" cy="17" r="3"/><circle cx="16" cy="17" r="3"/><path d="M9 17V4h10v13M9 8h10"/>',
+  car: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9m-6-6h15m-6-5v5"/>',
+  pin: '<circle cx="12" cy="11" r="3"/><path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/>',
+};
+const iconSvg = k => SVG_OPEN + (ICON_SET[k] || ICON_SET.star) + '</svg>';
+const mmEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function loadJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+let menuCustom = loadJson('pb-menu-custom', []);   // 내가 만든 메뉴 [{id, tpl, name, icon, data}]
+let menuHidden = loadJson('pb-menu-hidden', []);   // 숨긴 메뉴 키 (앱 바로가기 / 내가 만든 메뉴)
+let homeOrder  = loadJson('pb-home-order', []);    // 메인 메뉴 순서 (키 목록)
+if (!Array.isArray(menuCustom)) menuCustom = [];
+if (!Array.isArray(menuHidden)) menuHidden = [];
+if (!Array.isArray(homeOrder)) homeOrder = [];
+function saveMenu() {
+  localStorage.setItem('pb-menu-custom', JSON.stringify(menuCustom));
+  localStorage.setItem('pb-menu-hidden', JSON.stringify(menuHidden));
+  localStorage.setItem('pb-home-order', JSON.stringify(homeOrder));
+}
+
+/** 메인에 나올 수 있는 모든 항목 (순서 적용). 마지막 '설정'은 항상 고정 */
+function homeItems() {
+  const items = [];
+  LINK_APPS.forEach(t => items.push({ key: 'a:' + t.id, kind: 'app', label: t.label, svg: t.svg, click: `goPage('${t.href}')` }));
+  EXTRA_APPS.forEach(t => items.push({ key: 'a:' + t.id, kind: 'app', label: t.label, svg: t.svg, click: `openApp('${t.id}')` }));
+  const tabs = getVisibleTabs().filter(t => t.id !== 'settings').concat(ALL_TABS.filter(t => t.id !== 'settings' && !tabEnabled[t.id]));
+  tabs.forEach(t => items.push({ key: 't:' + t.id, kind: 'tab', id: t.id, label: t.label, svg: t.svg, click: `switchTab('${t.id}')` }));
+  menuCustom.forEach(c => items.push({ key: 'c:' + c.id, kind: 'custom', id: c.id, tpl: c.tpl, label: c.name, svg: iconSvg(c.icon), click: `openCustom('${c.id}')` }));
+  let out = items;
+  if (homeOrder.length) {
+    out = [];
+    homeOrder.forEach(k => { const it = items.find(x => x.key === k); if (it && !out.includes(it)) out.push(it); });
+    items.forEach(it => { if (!out.includes(it)) out.push(it); });
+  }
+  out.forEach(it => { it.visible = it.kind === 'tab' ? !!tabEnabled[it.id] : !menuHidden.includes(it.key); });
+  const st = ALL_TABS.find(t => t.id === 'settings');
+  out.push({ key: 't:settings', kind: 'fixed', label: st.label, svg: st.svg, click: "switchTab('settings')", visible: true });
+  return out;
+}
+
 function renderHomeGrid() {
-  const item = (label, svg, click) => `
-    <button type="button" class="home-item" aria-label="${label}" onclick="${click}">
-      <span class="home-icon">${svg}</span>
-      <span class="home-label">${label}</span>
-    </button>`;
-  document.getElementById('home-grid').innerHTML =
-    LINK_APPS.map(t => item(t.label, t.svg, `goPage('${t.href}')`)).join('') +
-    EXTRA_APPS.map(t => item(t.label, t.svg, `openApp('${t.id}')`)).join('') +
-    getVisibleTabs().map(t => item(t.label, t.svg, `switchTab('${t.id}')`)).join('');
+  document.getElementById('home-grid').innerHTML = homeItems().filter(it => it.visible).map(it => `
+    <button type="button" class="home-item" aria-label="${mmEsc(it.label)}" onclick="${it.click}">
+      <span class="home-icon">${it.svg}</span>
+      <span class="home-label">${mmEsc(it.label)}</span>
+    </button>`).join('');
+}
+
+// ---- 메뉴 관리 화면
+const mmShow = id => { document.getElementById(id).style.display = 'flex'; };
+const mmHide = id => { document.getElementById(id).style.display = 'none'; };
+const mmOpen = id => document.getElementById(id).style.display !== 'none';
+function openMenuMgr() { renderMenuMgr(); mmShow('menu-mgr'); }
+function closeMenuMgr() { mmHide('menu-mgr'); }
+
+function renderMenuMgr() {
+  const L = homeItems().filter(it => it.kind !== 'fixed');
+  document.getElementById('mm-list').innerHTML = '<div class="mm-note">끄면 메인에서 숨겨져요. ↑↓로 순서를 바꿔요.</div>' + L.map((it, i) => `
+    <div class="mm-row ${it.visible ? '' : 'off'}">
+      <span class="mm-ic">${it.svg}</span>
+      <div class="mm-nm">${mmEsc(it.label)}${it.kind === 'custom' ? `<small>${TPL_NAME[it.tpl] || ''}</small>` : ''}</div>
+      ${it.kind === 'custom' ? `<button class="mm-btn" aria-label="수정" onclick="openEditor(null,'${it.id}')">✏️</button>` : ''}
+      <button class="mm-btn" aria-label="위로" onclick="mmMove('${it.key}',-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="mm-btn" aria-label="아래로" onclick="mmMove('${it.key}',1)" ${i === L.length - 1 ? 'disabled' : ''}>↓</button>
+      <div class="mm-tg ${it.visible ? 'on' : ''}" role="switch" aria-checked="${it.visible}" aria-label="${mmEsc(it.label)} 표시" onclick="mmToggle('${it.key}')"></div>
+    </div>`).join('');
+}
+function mmMove(key, dir) {
+  const keys = homeItems().filter(it => it.kind !== 'fixed').map(it => it.key);
+  const i = keys.indexOf(key), j = i + dir;
+  if (i < 0 || j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  homeOrder = keys; saveMenu(); renderMenuMgr(); renderHomeGrid();
+}
+function mmToggle(key) {
+  if (key.startsWith('t:')) { toggleTab(key.slice(2)); }
+  else if (menuHidden.includes(key)) menuHidden = menuHidden.filter(k => k !== key);
+  else menuHidden.push(key);
+  saveMenu(); renderMenuMgr(); renderHomeGrid();
+}
+
+// ---- 메뉴 만들기: 템플릿 → 입력
+let meDraft = null, meStage = 'tpl', appsAll = [], appsShown = [];
+function setEditor(title, html) {
+  document.getElementById('me-title').textContent = title;
+  document.getElementById('me-body').innerHTML = html;
+  document.getElementById('me-body').scrollTop = 0;
+}
+function openTplPicker() {
+  meStage = 'tpl';
+  const T = [['app', '📱', '앱 바로가기', '설치된 앱 열기'], ['web', '🌐', '웹 바로가기', '주소 열기'], ['page', '📄', '페이지', '글·링크 안내'], ['list', '✅', '체크리스트', '할 일·장보기']];
+  setEditor('템플릿 고르기', `<div class="mm-tpl">${T.map(t => `<button type="button" class="mm-tpl-card" onclick="openEditor('${t[0]}')"><span>${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join('')}</div>`);
+  mmShow('menu-edit');
+}
+function openEditor(tpl, id) {
+  if (id) {
+    const c = menuCustom.find(x => x.id === id); if (!c) return;
+    meDraft = JSON.parse(JSON.stringify(c));
+  } else {
+    meDraft = { id: '', tpl, name: '', icon: 'star', data: tpl === 'list' ? { items: [] } : {} };
+  }
+  renderEditor(); mmShow('menu-edit');
+}
+function meSyncDraft() {
+  const g = id => document.getElementById(id);
+  if (g('me-name')) meDraft.name = g('me-name').value;
+  if (g('me-url')) meDraft.data.url = g('me-url').value;
+  if (g('me-text')) meDraft.data.body = g('me-text').value;
+}
+function renderEditor() {
+  meStage = 'form';
+  const d = meDraft;
+  let extra = '';
+  if (d.tpl === 'app') extra = `<div class="mm-lab">열 앱</div><button type="button" class="mm-pick" onclick="openAppPicker()"><span>${d.data.label ? mmEsc(d.data.label) : '앱 고르기'}</span><span>›</span></button><div class="mm-note">설치되어 있지 않으면 스토어가 열려요.</div>`;
+  if (d.tpl === 'web') extra = `<div class="mm-lab">웹 주소</div><input id="me-url" class="mm-in" type="url" inputmode="url" placeholder="https://" value="${mmEsc(d.data.url || '')}">`;
+  if (d.tpl === 'page') extra = `<div class="mm-lab">내용</div><textarea id="me-text" class="mm-in" rows="8" placeholder="안내 글을 적으세요. 주소(https://...)는 눌러서 열 수 있어요.">${mmEsc(d.data.body || '')}</textarea>`;
+  if (d.tpl === 'list') extra = `<div class="mm-note">저장하면 체크리스트가 만들어져요. 항목은 메뉴를 열어서 추가해요.</div>`;
+  const icons = Object.keys(ICON_SET).map(k => `<button type="button" class="mm-icsel ${d.icon === k ? 'sel' : ''}" aria-label="${k}" onclick="meSetIcon('${k}')">${iconSvg(k)}</button>`).join('');
+  setEditor((d.id ? '메뉴 수정' : '메뉴 만들기') + ' · ' + TPL_NAME[d.tpl], `
+    <div class="mm-lab">메뉴 이름</div>
+    <input id="me-name" class="mm-in" maxlength="20" placeholder="예: 배달의민족" value="${mmEsc(d.name)}">
+    <div class="mm-lab">아이콘</div>
+    <div class="mm-icons">${icons}</div>
+    ${extra}
+    <button type="button" class="mm-save" onclick="meSave()">저장</button>
+    ${d.id ? '<button type="button" class="mm-del" onclick="meDelete()">이 메뉴 삭제</button>' : ''}`);
+}
+function meSetIcon(k) { meSyncDraft(); meDraft.icon = k; renderEditor(); }
+function openAppPicker() {
+  meSyncDraft(); meStage = 'apps';
+  try { appsAll = JSON.parse((window.Android && Android.installedApps) ? Android.installedApps() : '[]'); } catch (e) { appsAll = []; }
+  setEditor('앱 고르기', `<input id="ap-q" class="mm-in" placeholder="앱 이름 검색" oninput="renderAppList(this.value)"><div id="ap-list"></div>`);
+  renderAppList('');
+}
+function renderAppList(q) {
+  q = (q || '').trim().toLowerCase();
+  appsShown = appsAll.filter(a => !q || a.l.toLowerCase().includes(q));
+  document.getElementById('ap-list').innerHTML = appsShown.length
+    ? appsShown.map((a, i) => `<button type="button" class="mm-app" onclick="meChooseApp(${i})">${mmEsc(a.l)}</button>`).join('')
+    : '<div class="mm-note">앱을 찾지 못했어요</div>';
+}
+function meChooseApp(i) {
+  const a = appsShown[i]; if (!a) return;
+  meDraft.data = { pkg: a.p, label: a.l };
+  if (!meDraft.name.trim()) meDraft.name = a.l;
+  renderEditor();
+}
+function meSave() {
+  meSyncDraft();
+  const d = meDraft;
+  d.name = d.name.trim();
+  if (!d.name) { showToast('메뉴 이름을 입력하세요'); return; }
+  if (d.tpl === 'app' && !d.data.pkg) { showToast('열 앱을 골라 주세요'); return; }
+  if (d.tpl === 'web') {
+    let u = (d.data.url || '').trim();
+    if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if (!/^https?:\/\/[^\s\/]+\.[^\s]+/i.test(u)) { showToast('올바른 웹 주소를 입력하세요'); return; }
+    d.data.url = u;
+  }
+  if (!d.id) { d.id = 'm' + Date.now().toString(36); menuCustom.push(d); }
+  else { const i = menuCustom.findIndex(x => x.id === d.id); if (i >= 0) menuCustom[i] = d; else menuCustom.push(d); }
+  saveMenu(); renderHomeGrid(); renderMenuMgr();
+  if (cvId === d.id) renderCustomView();
+  mmHide('menu-edit'); showToast('✅ 저장했어요');
+}
+function meDelete() {
+  const d = meDraft; if (!d || !d.id) return;
+  if (!confirm('"' + d.name + '" 메뉴를 삭제할까요?\n(만든 내용도 함께 지워져요)')) return;
+  menuCustom = menuCustom.filter(x => x.id !== d.id);
+  menuHidden = menuHidden.filter(k => k !== 'c:' + d.id);
+  homeOrder = homeOrder.filter(k => k !== 'c:' + d.id);
+  saveMenu(); renderHomeGrid(); renderMenuMgr();
+  if (cvId === d.id) closeCustomView();
+  mmHide('menu-edit'); showToast('🗑 삭제했어요');
+}
+function editorBack() {
+  if (meStage === 'apps') { renderEditor(); return; }
+  if (meStage === 'form' && meDraft && !meDraft.id) { openTplPicker(); return; }
+  mmHide('menu-edit');
+}
+
+// ---- 내가 만든 메뉴 열기
+let cvId = null;
+function openLink(el) {
+  const u = el.dataset.u;
+  if (window.Android && Android.openUrl) Android.openUrl(u); else window.open(u, '_blank');
+}
+function linkify(t) {
+  return mmEsc(t).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="#" data-u="${u}" onclick="openLink(this);return false">${u}</a>`);
+}
+function openCustom(id) {
+  const c = menuCustom.find(x => x.id === id); if (!c) return;
+  if (c.tpl === 'app') { if (window.Android && Android.openPkg) Android.openPkg(c.data.pkg); else alert('앱에서만 열 수 있어요'); return; }
+  if (c.tpl === 'web') { if (window.Android && Android.openUrl) Android.openUrl(c.data.url); else window.open(c.data.url, '_blank'); return; }
+  cvId = id; renderCustomView(); mmShow('custom-view');
+}
+function closeCustomView() { mmHide('custom-view'); cvId = null; }
+function cvEdit() { if (cvId) openEditor(null, cvId); }
+function cvSave() { saveMenu(); renderCustomView(); }
+function renderCustomView() {
+  const c = menuCustom.find(x => x.id === cvId);
+  if (!c) { closeCustomView(); return; }
+  document.getElementById('cv-title').textContent = c.name;
+  const body = document.getElementById('cv-body');
+  if (c.tpl === 'page') {
+    const t = c.data.body || '';
+    body.innerHTML = t.trim() ? `<div class="cv-page">${linkify(t)}</div>` : '<div class="mm-note">내용이 비어 있어요. 위의 ✏️ 를 눌러 글을 적어 보세요.</div>';
+    return;
+  }
+  const items = c.data.items = c.data.items || [];
+  body.innerHTML = `<div class="cv-add"><input id="cv-new" class="mm-in" style="margin:0" maxlength="60" placeholder="항목 추가" onkeydown="if(event.key==='Enter')cvAdd()"><button type="button" class="mm-save" style="margin:0;width:auto;padding:0 18px" onclick="cvAdd()">추가</button></div>` +
+    (items.length ? items.map((it, i) => `
+      <div class="cv-item ${it.d ? 'done' : ''}">
+        <span class="cv-ck ${it.d ? 'on' : ''}" onclick="cvToggle(${i})">${it.d ? '✓' : ''}</span>
+        <span class="cv-tx" onclick="cvToggle(${i})">${mmEsc(it.t)}</span>
+        <button type="button" class="mm-btn" aria-label="삭제" onclick="cvRemove(${i})">✕</button>
+      </div>`).join('') + (items.some(x => x.d) ? '<button type="button" class="mm-del" onclick="cvClearDone()">완료한 항목 지우기</button>' : '')
+      : '<div class="mm-note">항목이 없어요. 위에서 추가해 보세요.</div>');
+}
+function cvItems() { const c = menuCustom.find(x => x.id === cvId); return c ? (c.data.items = c.data.items || []) : []; }
+function cvAdd() { const el = document.getElementById('cv-new'); const t = el.value.trim(); if (!t) return; cvItems().push({ t, d: false }); cvSave(); const n = document.getElementById('cv-new'); if (n) n.focus(); }
+function cvToggle(i) { const it = cvItems()[i]; if (it) { it.d = !it.d; cvSave(); } }
+function cvRemove(i) { cvItems().splice(i, 1); cvSave(); }
+function cvClearDone() { const c = menuCustom.find(x => x.id === cvId); if (c) { c.data.items = cvItems().filter(x => !x.d); cvSave(); } }
+
+// 뒤로가기: 가장 위에 열린 창부터 닫는다 (앱에서 호출)
+function pbBack() {
+  if (mmOpen('menu-edit')) { editorBack(); return true; }
+  if (mmOpen('custom-view')) { closeCustomView(); return true; }
+  if (mmOpen('menu-mgr')) { closeMenuMgr(); return true; }
+  if (document.body.classList.contains('bm-open')) { closeFav(); return true; }
+  return false;
 }
 
 function renderTabBar() {
