@@ -1391,7 +1391,7 @@
         <div class="settings-row-icon">🧩</div>
         <div class="settings-row-info">
           <div class="settings-row-label">메인 메뉴 관리</div>
-          <div class="settings-row-desc">메뉴 숨기기·순서 바꾸기, 앱·웹·페이지·체크리스트 메뉴 만들기</div>
+          <div class="settings-row-desc">메뉴 숨기기·순서 바꾸기, 게시판·가계부 등 템플릿으로 메뉴 만들기</div>
         </div>
         <span style="color:var(--text2)">›</span>
       </div>
@@ -2030,15 +2030,15 @@ function renderTabSettings() {
   // 순서 설정 섹션
   const orderSection = `
     <div class="settings-card" style="margin-bottom:12px;padding:16px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${hasManualOrder ? '12px' : '0'}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:${hasManualOrder ? '12px' : '0'}">
         <div>
           <div class="settings-row-label">📌 탭 순서 설정</div>
           <div class="settings-row-desc">${hasManualOrder ? '직접 정한 순서로 표시 중' : '기본 순서로 표시 중 (원하면 직접 정할 수 있어요)'}</div>
         </div>
         <div style="display:flex;gap:8px">
           ${hasManualOrder
-            ? `<button onclick="resetTabOrder()" style="padding:6px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--danger);font-size:12px;cursor:pointer">초기화</button>`
-            : `<button onclick="startTabOrder()" style="padding:6px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:12px;cursor:pointer">순서 설정</button>`
+            ? `<button onclick="resetTabOrder()" style="white-space:nowrap;padding:6px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--danger);font-size:12px;cursor:pointer">초기화</button>`
+            : `<button onclick="startTabOrder()" style="white-space:nowrap;padding:6px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:12px;cursor:pointer">순서 설정</button>`
           }
         </div>
       </div>
@@ -5111,5 +5111,6 @@ renderBookmarks();
 if (location.hash === '#fav') openFav();
 window.addEventListener('hashchange', () => { if (location.hash === '#fav') openFav(); });
 </script>
+<script src="templates.js"></script>
 </body>
 </html>
