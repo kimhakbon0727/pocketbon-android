@@ -431,6 +431,12 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun recPlaying(): String = Recorder.playing
     @JavascriptInterface fun recDelete(name: String): Boolean = Recorder.delete(a, name)
 
+    // ───────── 백업: 시계·차단 목록 / 연락처·통화·문자 ─────────
+    @JavascriptInterface fun nativeData(): String = PhoneBackup.nativeData(a).toString()
+    @JavascriptInterface fun restoreNative(json: String): Boolean = try { PhoneBackup.restoreNative(a, JSONObject(json)); true } catch (e: Exception) { false }
+    @JavascriptInterface fun phoneData(): String = PhoneBackup.phoneData(a).toString()
+    @JavascriptInterface fun restorePhone(json: String): String = try { PhoneBackup.restorePhone(a, JSONObject(json)).toString() } catch (e: Exception) { "{}" }
+
     // ───────── 시계 (알람 · 타이머) ─────────
     @JavascriptInterface fun alarmList(): String = ClockStore.alarms(a).toString()
 

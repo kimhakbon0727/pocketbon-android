@@ -48,12 +48,12 @@
     .home-search input { flex: 1; min-width: 0; height: 52px; background: none; border: none; outline: none; color: var(--text); font-size: 16px; font-family: inherit; }
     .home-search input::placeholder { color: var(--text2); }
     .home-search svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
-    .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; }
-    .home-label { font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--text); max-width: 100%; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+    .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--home-icon, 84px) + 4px), 1fr)); gap: 20px 8px; }
+    .home-label { font-size: var(--home-font, 17px); font-weight: 600; line-height: 1.3; color: var(--text); max-width: 100%; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
     @media (max-height: 700px) { .home-grid { gap: 14px 8px; } }
     .home-item { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; color: var(--text); font-size: 13px; font-family: inherit; }
-    .home-icon { width: 84px; height: 84px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
-    .home-icon svg { width: 46px; height: 46px; }
+    .home-icon { width: var(--home-icon, 84px); height: var(--home-icon, 84px); border-radius: 28%; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+    .home-icon svg { width: 55%; height: 55%; }
     .home-item:active .home-icon { background: var(--surface2); }
     #home.searching .home-logo { margin-top: 0; font-size: 28px; }
     /* 즐겨찾기 */
@@ -144,12 +144,18 @@
     .fav-bar svg { width:28px; height:28px; }
     .bm-head { font-size:17px; margin-bottom:16px; }
     .bm-head button { font-size:17px; padding:8px 8px; }
-    .bm-grid { grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px 8px; }
+    .bm-grid { grid-template-columns:repeat(auto-fill, minmax(calc(var(--fav-icon, 80px) + 8px), 1fr)); gap:20px 8px; }
     .bm-item { font-size:17px; gap:8px; }
-    .bm-icon { width:80px; height:80px; border-radius:24px; font-size:32px; }
-    .bm-icon img { width:44px; height:44px; border-radius:10px; }
-    .bm-icon svg { width:42px; height:42px; }
-    .bm-name { font-size:16px; font-weight:600; }
+    .bm-icon { width:var(--fav-icon, 80px); height:var(--fav-icon, 80px); border-radius:28%; font-size:calc(var(--fav-icon, 80px) * .4); }
+    .bm-icon img { width:55%; height:55%; border-radius:10px; }
+    .bm-icon svg { width:53%; height:53%; }
+    .bm-name { font-size:var(--fav-font, 16px); font-weight:600; }
+    .sz-row { display:flex; align-items:center; gap:10px; padding:8px 16px; }
+    .sz-row span { flex:1; font-size:15px; }
+    .sz-row button { width:48px; height:44px; border-radius:12px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:22px; cursor:pointer; }
+    .sz-row button:disabled { opacity:.3; }
+    .sz-row b { width:32px; text-align:center; }
+    .sz-preview { display:flex; justify-content:space-around; align-items:flex-end; padding:14px; }
     .bm-empty { font-size:16px; }
 
     /* 가계부 그래프 */
@@ -1419,6 +1425,10 @@
   </div>
 
   <div class="settings-section">
+    <div class="settings-title">🔍 화면 크기</div>
+    <div class="settings-card"><div id="ui-size"></div></div>
+  </div>
+  <div class="settings-section">
     <div class="settings-title">📦 백업 / 복원</div>
     <div class="settings-card">
       <div class="settings-row" onclick="backupData()">
@@ -1428,6 +1438,12 @@
           <div class="settings-row-desc">모든 데이터를 JSON 파일로 내보내기</div>
         </div>
         <div class="settings-row-arrow">›</div>
+      </div>
+      <div class="settings-row" onclick="backupPhone()">
+        <div>
+          <div class="settings-row-label">전화·문자·연락처 백업</div>
+          <div class="settings-row-desc">연락처, 통화 기록, 문자(사진 제외)를 별도 파일로 저장</div>
+        </div>
       </div>
       <div class="settings-row" onclick="toggleAutoBackup()">
         <div class="settings-row-icon">🔄</div>
@@ -1677,8 +1693,8 @@ function renderBookmarks() {
     const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
     const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
     const pr = bmPreset(b.icon);
-    const tl = [...(b.text||'')].length; const tfs = tl<=1?32:tl===2?26:tl===3?21:tl===4?17:14;
-    const custom = b.text ? `<span style="font-size:${tfs}px;font-weight:700;color:var(--accent);text-align:center;line-height:1.1;word-break:keep-all;padding:0 2px">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
+    const tl = [...(b.text||'')].length; const tfs = `calc(var(--fav-icon, 80px) * ${tl<=1?.4:tl===2?.32:tl===3?.26:tl===4?.21:.17})`;
+    const custom = b.text ? `<span style="font-size:${tfs};font-weight:700;color:var(--accent);text-align:center;line-height:1.1;word-break:keep-all;padding:0 2px">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
     const img = custom ? '' : fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
       <span class="bm-icon">${custom ? custom : `<span>${letter}</span>${img}`}</span><span class="bm-name">${escHtml(b.name || '')}</span></a>
@@ -3367,6 +3383,29 @@ function fmtDate(iso) {
   return d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
 }
 
+// ===== 화면 크기 (1~5단계, 3이 기본) =====
+const UI_SIZES = {
+  'home-icon': ['메인 아이콘', [52, 68, 84, 104, 124]],
+  'home-font': ['메인 글자', [13, 15, 17, 20, 23]],
+  'fav-icon': ['즐겨찾기 아이콘', [56, 68, 80, 100, 120]],
+  'fav-font': ['즐겨찾기 글자', [12, 14, 16, 19, 22]]
+};
+let uiSize = loadJson('pb-ui-size', {});
+const uiStep = k => Math.min(4, Math.max(0, Number.isInteger(uiSize[k]) ? uiSize[k] : 2));
+const uiPx = k => UI_SIZES[k][1][uiStep(k)] + 'px';
+function applyUiSize() {
+  Object.keys(UI_SIZES).forEach(k => document.documentElement.style.setProperty('--' + k, uiPx(k)));
+  const tile = (name, icon, font) => `<div class="home-item"><span class="home-icon" style="width:var(--${icon});height:var(--${icon})">${iconSvg('star')}</span><span class="home-label" style="font-size:var(--${font})">${name}</span></div>`;
+  document.getElementById('ui-size').innerHTML = `<div class="sz-preview">${tile('메인', 'home-icon', 'home-font')}${tile('즐겨찾기', 'fav-icon', 'fav-font')}</div>` +
+    Object.entries(UI_SIZES).map(([k, [label]]) => `<div class="sz-row"><span>${label}</span>
+      <button type="button" aria-label="${label} 작게" onclick="changeUiSize('${k}',-1)" ${uiStep(k) === 0 ? 'disabled' : ''}>－</button><b>${uiStep(k) + 1}</b>
+      <button type="button" aria-label="${label} 크게" onclick="changeUiSize('${k}',1)" ${uiStep(k) === 4 ? 'disabled' : ''}>＋</button></div>`).join('') +
+    '<div class="sz-row"><span></span><button type="button" style="width:auto;padding:0 16px;font-size:14px" onclick="resetUiSize()">기본값으로</button></div>';
+}
+function changeUiSize(k, d) { uiSize[k] = Math.min(4, Math.max(0, uiStep(k) + d)); localStorage.setItem('pb-ui-size', JSON.stringify(uiSize)); applyUiSize(); }
+function resetUiSize() { uiSize = {}; localStorage.removeItem('pb-ui-size'); applyUiSize(); }
+window.addEventListener('load', applyUiSize);
+
 // ===== Backup / Restore =====
 const BACKUP_KEYS = [
   'pocketbon-alarms',
@@ -3403,7 +3442,14 @@ function buildBackup() {
   // (PIN은 JSON 변환 시 앞자리 0이 사라질 수 있어서 원본 문자열 유지)
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith('pb-')) { backup.prefs[k] = localStorage.getItem(k); hasData = true; }
+    if (k && (k.startsWith('pb-') || k.startsWith('pb_'))) { backup.prefs[k] = localStorage.getItem(k); hasData = true; }
+  }
+  // 알람 · 타이머 · 차단 목록은 앱(안드로이드) 쪽에 저장돼 있다
+  if (window.Android && Android.nativeData) {
+    try {
+      backup.native = JSON.parse(Android.nativeData());
+      if (Object.values(backup.native).some(x => x.length)) hasData = true;
+    } catch (e) {}
   }
   return hasData ? backup : null;
 }
@@ -3456,13 +3502,15 @@ function flushAutoBackup() {
   autoBackupTimer = null;
   if (!restoringNow && autoBackupOn()) runAutoBackup();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAutoBackup(); });
+// 알람·차단처럼 앱 쪽에서 바뀐 것도 담기도록, 화면을 벗어날 때와 처음 열 때 백업한다
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { scheduleAutoBackup(); flushAutoBackup(); } });
+window.addEventListener('load', scheduleAutoBackup);
 window.addEventListener('pagehide', flushAutoBackup);
 
 (function () {
   const setItem = Storage.prototype.setItem;
   const removeItem = Storage.prototype.removeItem;
-  const hit = k => BACKUP_KEYS.includes(k) || (typeof k === 'string' && k.startsWith('pb-') && !k.startsWith('pb-auto-backup'));
+  const hit = k => BACKUP_KEYS.includes(k) || (typeof k === 'string' && /^pb[-_]/.test(k) && !k.startsWith('pb-auto-backup'));
   Storage.prototype.setItem = function (k, v) {
     setItem.call(this, k, v);
     if (this === localStorage && hit(k)) scheduleAutoBackup();
@@ -3498,6 +3546,7 @@ function restoreData(e) {
   reader.onload = function(ev) {
     try {
       const backup = JSON.parse(ev.target.result);
+      if (backup.type === 'pocketbon-phone') { e.target.value = ''; restorePhoneBackup(backup); return; }
       if (!backup.version || !backup.data) throw new Error('올바른 백업 파일이 아니에요');
       pendingRestoreData = backup;
 
@@ -3521,6 +3570,7 @@ function restoreData(e) {
         lines.push('<strong>탭 설정:</strong> ' + (pk.some(k => k.startsWith('pb-tab-')) ? '포함' : '없음'));
         lines.push('<strong>PIN 잠금:</strong> ' + pinCount + '개');
       }
+      if (backup.native) lines.push('<strong>시계 알람:</strong> ' + (backup.native.alarms || []).length + '개', '<strong>차단 번호:</strong> ' + (backup.native.block || []).length + '개');
       document.getElementById('restore-preview').innerHTML = lines.join('<br>');
       document.getElementById('restore-modal').style.display = 'flex';
     } catch(err) {
@@ -3544,13 +3594,34 @@ function doRestore() {
   if (prefs) {
     Object.keys(localStorage).filter(k => k.startsWith('pb-')).forEach(k => localStorage.removeItem(k));
     Object.entries(prefs).forEach(([k, v]) => {
-      if (k.startsWith('pb-') && typeof v === 'string') localStorage.setItem(k, v);
+      if (/^pb[-_]/.test(k) && typeof v === 'string') localStorage.setItem(k, v);
     });
   }
+  if (pendingRestoreData.native && window.Android && Android.restoreNative) Android.restoreNative(JSON.stringify(pendingRestoreData.native));
   pendingRestoreData = null;
   closeModal('restore-modal');
   showToast('✅ 복원 완료! 앱을 새로고침해요', 2000);
   setTimeout(() => window.location.reload(), 2000);
+}
+
+// ===== 연락처 · 통화 기록 · 문자 (개인정보라서 자동 백업과 별도 파일) =====
+const PHONE_LABEL = { contacts: '연락처', calls: '통화 기록', sms: '문자' };
+function backupPhone() {
+  if (!(window.Android && Android.phoneData)) { showToast('앱에서만 사용할 수 있어요'); return; }
+  if (!confirm('연락처·통화 기록·문자를 다운로드 폴더에 저장할까요?\n암호가 걸리지 않은 파일이니 다른 사람에게 보내지 마세요.')) return;
+  const data = JSON.parse(Android.phoneData());
+  const got = Object.keys(PHONE_LABEL).filter(k => data[k]);
+  if (!got.length) { alert('읽을 수 있는 항목이 없어요. 앱 권한을 확인해 주세요.'); return; }
+  const ok = Android.saveFile(backupFileName().replace('backup', 'phone-backup'), JSON.stringify({ type: 'pocketbon-phone', date: new Date().toISOString(), data }));
+  const missing = Object.keys(PHONE_LABEL).filter(k => !data[k]).map(k => PHONE_LABEL[k]);
+  alert(!ok ? '저장에 실패했어요' : '저장했어요\n' + got.map(k => PHONE_LABEL[k] + ' ' + data[k].length + '건').join('\n') + (missing.length ? '\n권한이 없어 빠짐: ' + missing.join(', ') : ''));
+}
+function restorePhoneBackup(backup) {
+  if (!(window.Android && Android.restorePhone)) { showToast('앱에서만 복원할 수 있어요'); return; }
+  const d = backup.data || {};
+  if (!confirm(Object.keys(PHONE_LABEL).filter(k => d[k]).map(k => PHONE_LABEL[k] + ' ' + d[k].length + '건').join('\n') + '\n\n없는 항목만 추가할까요?\n(문자는 PocketBon이 기본 문자앱일 때만 복원돼요)')) return;
+  const r = JSON.parse(Android.restorePhone(JSON.stringify(d)));
+  alert(Object.keys(PHONE_LABEL).map(k => PHONE_LABEL[k] + ': ' + (r[k] === undefined ? '실패' : r[k] < 0 ? '권한 또는 기본 앱 설정이 필요해요' : r[k] + '건 추가')).join('\n'));
 }
 
 function showStorageInfo() {
