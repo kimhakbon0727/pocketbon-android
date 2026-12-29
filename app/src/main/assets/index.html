@@ -48,12 +48,12 @@
     .home-search input { flex: 1; min-width: 0; height: 52px; background: none; border: none; outline: none; color: var(--text); font-size: 16px; font-family: inherit; }
     .home-search input::placeholder { color: var(--text2); }
     .home-search svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
-    .home-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 4px; }
-    .home-label { font-size: 11px; color: var(--text2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-height: 700px) { .home-grid { gap: 10px 8px; } .home-icon { width: 48px; height: 48px; } }
+    .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; }
+    .home-label { font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--text); max-width: 100%; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+    @media (max-height: 700px) { .home-grid { gap: 14px 8px; } }
     .home-item { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; color: var(--text); font-size: 13px; font-family: inherit; }
-    .home-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
-    .home-icon svg { width: 24px; height: 24px; }
+    .home-icon { width: 84px; height: 84px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+    .home-icon svg { width: 46px; height: 46px; }
     .home-item:active .home-icon { background: var(--surface2); }
     #home.searching .home-logo { margin-top: 0; font-size: 28px; }
     /* 즐겨찾기 */
@@ -3435,8 +3435,17 @@ function runAutoBackup() {
 function scheduleAutoBackup() {
   if (!(window.Android && Android.saveFile) || restoringNow || !autoBackupOn()) return;
   clearTimeout(autoBackupTimer);
-  autoBackupTimer = setTimeout(runAutoBackup, 3000);
+  autoBackupTimer = setTimeout(flushAutoBackup, 3000);
 }
+
+function flushAutoBackup() {
+  if (!autoBackupTimer) return;   // 대기 중인 변경이 없음
+  clearTimeout(autoBackupTimer);
+  autoBackupTimer = null;
+  if (!restoringNow && autoBackupOn()) runAutoBackup();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAutoBackup(); });
+window.addEventListener('pagehide', flushAutoBackup);
 
 (function () {
   const setItem = Storage.prototype.setItem;
@@ -3491,6 +3500,8 @@ function restoreData(e) {
       if (d['pocketbon-ledger'])    lines.push('<strong>가계부:</strong> ' + d['pocketbon-ledger'].length + '건');
       if (d['pocketbon-schedules']) lines.push('<strong>일정:</strong> ' + Object.keys(d['pocketbon-schedules']).length + '일');
       if (d['pocketbon-recurring']) lines.push('<strong>고정 항목:</strong> ' + d['pocketbon-recurring'].length + '개');
+      if (d['pocketbon-ddays'])     lines.push('<strong>디데이:</strong> ' + d['pocketbon-ddays'].length + '개');
+      if (backup.prefs && backup.prefs['pb-menu-custom']) lines.push('<strong>내가 만든 메뉴:</strong> ' + JSON.parse(backup.prefs['pb-menu-custom']).length + '개');
       if (backup.prefs) {
         const pk = Object.keys(backup.prefs);
         const pinCount = pk.filter(k => /^pb-pin-(?!qa-)/.test(k) || k === 'pb-ledger-pin').length;
@@ -4128,6 +4139,17 @@ function renderSearch() {
   el.style.display = q ? 'flex' : 'none';
   if (!q) { el.innerHTML = ''; return; }
   let html = '', locked = false;
+  const squash = t => t.toLowerCase().replace(/\s+/g, '');   // 띄어쓰기 무시
+  const menus = homeItems().filter(it => it.visible && squash(it.label).includes(squash(q)));
+  if (menus.length) {
+    html += `<div style="font-size:13px;color:var(--text2);margin-top:8px">📱 메뉴 ${menus.length}</div>`;
+    menus.forEach(it => {
+      const i = searchHits.push({ menu: it.key }) - 1;
+      html += `<button type="button" class="ledger-item" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:inherit" onclick="openSearchHit(${i})">
+        <span class="mm-ic">${it.svg}</span><div class="ledger-item-info"><div class="ledger-item-desc">${mmEsc(it.label)}</div></div>
+        <span style="color:var(--text2)">›</span></button>`;
+    });
+  }
   searchSources(q).forEach(src => {
     if (!tabEnabled[src.tab]) return;                                              // 꺼둔 탭 제외
     if (localStorage.getItem('pb-pin-' + src.tab)) { locked = true; return; }      // 잠긴 탭 제외
@@ -4144,12 +4166,17 @@ function renderSearch() {
   const wq = encodeURIComponent(document.getElementById('all-search').value.trim());
   const webBtn = (label, url, color) => `<a href="${url}" target="_blank" rel="noopener noreferrer" onclick="window.open(this.href,'_blank','noopener,noreferrer');return false;" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:14px;text-decoration:none"><b style="color:${color}">${label}</b>에서 검색 ↗</a>`;
   const webRow = `<div style="display:flex;gap:8px;margin-bottom:4px">${webBtn('네이버', 'https://search.naver.com/search.naver?query=' + wq, '#03c75a')}${webBtn('구글', 'https://www.google.com/search?q=' + wq, '#4285f4')}</div>`;
-  el.innerHTML = webRow + (html || hint('🔍', '내 데이터에는 검색 결과가 없어요'))
+  el.innerHTML = webRow + (html || hint('🔍', '검색 결과가 없어요'))
     + (locked ? '<div style="font-size:12px;color:var(--text2);text-align:center;margin-top:8px">🔒 PIN으로 잠근 탭은 검색에서 빠져요</div>' : '');
 }
 function openSearchHit(i) {
   const hit = searchHits[i];
   if (!hit) return;
+  if (hit.menu) {
+    const key = hit.menu, id = key.slice(2);
+    if (key.startsWith('c:')) openCustom(id); else switchTab(id);
+    return;
+  }
   switchTab(hit.tab);
   hit.go();
 }
