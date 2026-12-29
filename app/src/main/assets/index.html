@@ -80,9 +80,12 @@
     .mm-lab { font-size:13px; color:var(--text2); margin:16px 0 6px; }
     .mm-in { width:100%; box-sizing:border-box; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; font-family:inherit; outline:none; margin-bottom:6px; }
     textarea.mm-in { resize:vertical; line-height:1.5; }
-    .mm-icons { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
-    .mm-icsel { height:44px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
-    .mm-icsel svg { width:22px; height:22px; }
+    .mm-icons { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:10px; }
+    .mm-iccats { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .mm-iccat { padding:8px 12px; border-radius:18px; border:1px solid var(--border); background:var(--surface); color:var(--text2); font-size:13px; font-family:inherit; cursor:pointer; }
+    .mm-iccat.sel { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .mm-icsel { height:72px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+    .mm-icsel svg { width:40px; height:40px; }
     .mm-icsel.sel { border:2px solid var(--accent); color:var(--accent); }
     .mm-pick { width:100%; display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; font-family:inherit; cursor:pointer; }
     .mm-save { display:block; width:100%; margin-top:22px; padding:14px; border-radius:14px; border:none; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; }
@@ -1552,6 +1555,7 @@
   </div>
 </div>
 
+<script src="icons.js"></script>
 <script>
 // ===== Tab =====
 // ===== Tab Management =====
@@ -1781,6 +1785,7 @@ const ICON_SET = {
   car: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9m-6-6h15m-6-5v5"/>',
   pin: '<circle cx="12" cy="11" r="3"/><path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/>',
 };
+Object.assign(ICON_SET, window.PB_ICON_PATHS);
 const iconSvg = k => SVG_OPEN + (ICON_SET[k] || ICON_SET.star) + '</svg>';
 const mmEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function loadJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -1799,8 +1804,6 @@ function saveMenu() {
 /** 메인에 나올 수 있는 모든 항목 (순서 적용). 마지막 '설정'은 항상 고정 */
 function homeItems() {
   const items = [];
-  LINK_APPS.forEach(t => items.push({ key: 'a:' + t.id, kind: 'app', label: t.label, svg: t.svg, click: `goPage('${t.href}')` }));
-  EXTRA_APPS.forEach(t => items.push({ key: 'a:' + t.id, kind: 'app', label: t.label, svg: t.svg, click: `openApp('${t.id}')` }));
   const tabs = getVisibleTabs().filter(t => t.id !== 'settings').concat(ALL_TABS.filter(t => t.id !== 'settings' && !tabEnabled[t.id]));
   tabs.forEach(t => items.push({ key: 't:' + t.id, kind: 'tab', id: t.id, label: t.label, svg: t.svg, click: `switchTab('${t.id}')` }));
   menuCustom.forEach(c => items.push({ key: 'c:' + c.id, kind: 'custom', id: c.id, tpl: c.tpl, label: c.name, svg: iconSvg(c.icon), click: `openCustom('${c.id}')` }));
@@ -1858,7 +1861,7 @@ function mmToggle(key) {
 }
 
 // ---- 메뉴 만들기: 템플릿 → 입력
-let meDraft = null, meStage = 'tpl', appsAll = [], appsShown = [];
+let meDraft = null, meIconCat = null, meStage = 'tpl', appsAll = [], appsShown = [];
 function setEditor(title, html) {
   document.getElementById('me-title').textContent = title;
   document.getElementById('me-body').innerHTML = html;
@@ -1871,6 +1874,7 @@ function openTplPicker() {
   mmShow('menu-edit');
 }
 function openEditor(tpl, id) {
+  meIconCat = null;
   if (id) {
     const c = menuCustom.find(x => x.id === id); if (!c) return;
     meDraft = JSON.parse(JSON.stringify(c));
@@ -1893,17 +1897,32 @@ function renderEditor() {
   if (d.tpl === 'web') extra = `<div class="mm-lab">웹 주소</div><input id="me-url" class="mm-in" type="url" inputmode="url" placeholder="https://" value="${mmEsc(d.data.url || '')}">`;
   if (d.tpl === 'page') extra = `<div class="mm-lab">내용</div><textarea id="me-text" class="mm-in" rows="8" placeholder="안내 글을 적으세요. 주소(https://...)는 눌러서 열 수 있어요.">${mmEsc(d.data.body || '')}</textarea>`;
   if (d.tpl === 'list') extra = `<div class="mm-note">저장하면 체크리스트가 만들어져요. 항목은 메뉴를 열어서 추가해요.</div>`;
-  const icons = Object.keys(ICON_SET).map(k => `<button type="button" class="mm-icsel ${d.icon === k ? 'sel' : ''}" aria-label="${k}" onclick="meSetIcon('${k}')">${iconSvg(k)}</button>`).join('');
+  const G = window.PB_ICON_GROUPS;
+  if (meIconCat == null) meIconCat = Math.max(0, G.findIndex(g => g[1].includes(d.icon)));
+  const cats = G.map((g, i) => `<button type="button" class="mm-iccat ${i === meIconCat ? 'sel' : ''}" onclick="meIconTab(${i})">${g[0]}</button>`).join('');
   setEditor((d.id ? '메뉴 수정' : '메뉴 만들기') + ' · ' + TPL_NAME[d.tpl], `
     <div class="mm-lab">메뉴 이름</div>
     <input id="me-name" class="mm-in" maxlength="20" placeholder="예: 배달의민족" value="${mmEsc(d.name)}">
-    <div class="mm-lab">아이콘</div>
-    <div class="mm-icons">${icons}</div>
     ${extra}
+    <div class="mm-lab">아이콘</div>
+    <div class="mm-iccats">${cats}</div>
+    <div class="mm-icons">${meIconButtons()}</div>
     <button type="button" class="mm-save" onclick="meSave()">저장</button>
     ${d.id ? '<button type="button" class="mm-del" onclick="meDelete()">이 메뉴 삭제</button>' : ''}`);
 }
-function meSetIcon(k) { meSyncDraft(); meDraft.icon = k; renderEditor(); }
+function meIconButtons() {
+  return window.PB_ICON_GROUPS[meIconCat][1].map(k => `<button type="button" class="mm-icsel ${meDraft.icon === k ? 'sel' : ''}" data-icon="${k}" aria-label="${k}" onclick="meSetIcon('${k}')">${iconSvg(k)}</button>`).join('');
+}
+// 화면을 다시 그리지 않아서 스크롤 위치가 유지된다
+function meIconTab(i) {
+  meIconCat = i;
+  document.querySelectorAll('.mm-iccat').forEach((b, n) => b.classList.toggle('sel', n === i));
+  document.querySelector('.mm-icons').innerHTML = meIconButtons();
+}
+function meSetIcon(k) {
+  meDraft.icon = k;
+  document.querySelectorAll('.mm-icsel').forEach(b => b.classList.toggle('sel', b.dataset.icon === k));
+}
 function openAppPicker() {
   meSyncDraft(); meStage = 'apps';
   try { appsAll = JSON.parse((window.Android && Android.installedApps) ? Android.installedApps() : '[]'); } catch (e) { appsAll = []; }

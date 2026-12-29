@@ -244,6 +244,7 @@ function startTemplate(id) {
   const p = byId(id); if (!p) return;
   const data = newData(p);
   const named = !['app', 'web', 'page', 'list', 'custom', 'board-blank', 'cnt', 'pick-blank'].includes(p.id);
+  meIconCat = null;
   meDraft = { id: '', tpl: p.tpl, name: named ? p.name : '', icon: p.icon, data };
   renderEditor(); mmShow('menu-edit');
 }
