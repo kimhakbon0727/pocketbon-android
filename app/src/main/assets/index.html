@@ -4162,6 +4162,16 @@ function renderSearch() {
         <span style="color:var(--text2)">›</span></button>`;
     });
   }
+  const favs = bookmarks.filter(b => squash((b.name || '') + ' ' + b.url).includes(squash(q)));
+  if (favs.length) {
+    html += `<div style="font-size:13px;color:var(--text2);margin-top:8px">⭐ 즐겨찾기 ${favs.length}</div>`;
+    favs.forEach(b => {
+      const i = searchHits.push({ url: b.url }) - 1;
+      html += `<button type="button" class="ledger-item" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:inherit" onclick="openSearchHit(${i})">
+        <div class="ledger-item-info"><div class="ledger-item-desc">${escHtml(b.name || b.url)}</div></div>
+        <span style="color:var(--text2)">↗</span></button>`;
+    });
+  }
   searchSources(q).forEach(src => {
     if (!tabEnabled[src.tab]) return;                                              // 꺼둔 탭 제외
     if (localStorage.getItem('pb-pin-' + src.tab)) { locked = true; return; }      // 잠긴 탭 제외
@@ -4184,6 +4194,10 @@ function renderSearch() {
 function openSearchHit(i) {
   const hit = searchHits[i];
   if (!hit) return;
+  if (hit.url) {
+    if (window.Android && Android.openUrl) Android.openUrl(hit.url); else window.open(hit.url, '_blank', 'noopener');
+    return;
+  }
   if (hit.menu) {
     const key = hit.menu, id = key.slice(2);
     if (key.startsWith('c:')) openCustom(id); else switchTab(id);

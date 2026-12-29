@@ -517,7 +517,7 @@ const REMOVED = ['전화', '다이얼', '키패드', '전화앱', '문자', '메
   '카메라', '사진기', '갤러리', '사진첩', '앨범', '녹음', '녹음기', '카카오톡', '카톡', '카카오택시', '네이버지도', '카카오지하철', '정부24'];
 function removedMenu(t) {
   const name = sq(bare(t));
-  return REMOVED.some(n => sq(n) === name) && !menuCustom.some(c => sq(c.name) === name);
+  return REMOVED.some(n => sq(n) === name) && !menuCustom.some(c => sq(c.name) === name) && !bookmarks.some(b => sq(b.name) === name);
 }
 
 function interpret(input) {
