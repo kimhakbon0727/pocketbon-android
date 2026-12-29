@@ -139,6 +139,18 @@
     .bm-pick button.auto { font-size:11px; color:var(--text2); border:1px dashed var(--border); line-height:1.1; }
     .bm-pick-label { font-size:12px; color:var(--text2); margin-top:12px; }
     .bm-empty { grid-column:1/-1; text-align:center; font-size:13px; color:var(--text2); padding:10px 0; }
+    /* 즐겨찾기 크게 */
+    .fav-bar { height:64px; font-size:19px; font-weight:700; }
+    .fav-bar svg { width:28px; height:28px; }
+    .bm-head { font-size:17px; margin-bottom:16px; }
+    .bm-head button { font-size:17px; padding:8px 8px; }
+    .bm-grid { grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px 8px; }
+    .bm-item { font-size:17px; gap:8px; }
+    .bm-icon { width:80px; height:80px; border-radius:24px; font-size:32px; }
+    .bm-icon img { width:44px; height:44px; border-radius:10px; }
+    .bm-icon svg { width:42px; height:42px; }
+    .bm-name { font-size:16px; font-weight:600; }
+    .bm-empty { font-size:16px; }
 
     /* 가계부 그래프 */
     .lc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -1665,7 +1677,7 @@ function renderBookmarks() {
     const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
     const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
     const pr = bmPreset(b.icon);
-    const tl = [...(b.text||'')].length; const tfs = tl<=1?22:tl===2?18:tl===3?14:tl===4?12:10;
+    const tl = [...(b.text||'')].length; const tfs = tl<=1?32:tl===2?26:tl===3?21:tl===4?17:14;
     const custom = b.text ? `<span style="font-size:${tfs}px;font-weight:700;color:var(--accent);text-align:center;line-height:1.1;word-break:keep-all;padding:0 2px">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
     const img = custom ? '' : fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">

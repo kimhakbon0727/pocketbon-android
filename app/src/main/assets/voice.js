@@ -126,16 +126,8 @@ function findPeople(name) {
 const TAB_ALIAS = { bday: ['노래모임', '모임', '멤버', '명단', '참석'], calc: ['계산기', '계산'], memo: ['메모', '메모장', '할일', '노래목록', '애창곡'], ledger: ['가계부', '지출내역', '수입내역'], calendar: ['달력', '캘린더', '일정', '스케줄'], dday: ['디데이', 'd-day', '기념일'], settings: ['설정', '환경설정', '백업설정'] };
 function targets() {
   const L = [], add = (id, label, names, go) => L.push({ id, label, names: [label, ...names], go });
-  ALL_TABS.forEach(t => add('tab:' + t.id, t.label, TAB_ALIAS[t.id] || [], () => tab(t.id)));
-  const page = u => () => { close(); goPage('/assets/' + u); };
-  add('p:phone', '전화', ['다이얼', '키패드', '전화앱'], page('phone.html'));
-  add('p:sms', '문자', ['메시지', '메세지', '문자함'], page('phone.html#sms'));
-  add('p:alarm', '알람', ['시계', '알람목록'], page('clock.html'));
-  add('p:world', '세계시계', ['세계시간'], page('clock.html#world'));
-  add('p:sw', '스톱워치', ['초시계'], page('clock.html#sw'));
-  add('p:timer', '타이머', [], page('clock.html#timer'));
-  EXTRA_APPS.forEach(t => add('a:' + t.id, t.label, t.id === 'camera' ? ['사진기'] : t.id === 'gallery' ? ['사진첩', '앨범'] : t.id === 'recorder' ? ['녹음기'] : t.id === 'kakaotalk' ? ['카톡'] : [], () => { close(); openApp(t.id); }));
-  menuCustom.forEach(c => add('c:' + c.id, c.name, [], () => { close(); goHomeState(); openCustom(c.id); }));
+  ALL_TABS.filter(t => t.id === 'settings' || tabEnabled[t.id]).forEach(t => add('tab:' + t.id, t.label, TAB_ALIAS[t.id] || [], () => tab(t.id)));
+  menuCustom.filter(c => !menuHidden.includes('c:' + c.id)).forEach(c => add('c:' + c.id, c.name, [], () => { close(); goHomeState(); openCustom(c.id); }));
   bookmarks.forEach(b => add('b:' + b.url, b.name, [], () => { close(); if (bridge().openUrl) bridge().openUrl(b.url); else window.open(b.url, '_blank'); }));
   add('x:fav', '즐겨찾기', ['북마크'], () => { close(); goHomeState(); window.switchTab('home'); openFav(); });
   add('x:menu', '메뉴 관리', ['메뉴설정'], () => { close(); goHomeState(); openMenuMgr(); });
@@ -520,11 +512,20 @@ function doOpen(t, strong) {
   return null;
 }
 
+// 메인에서 뺀 메뉴: 이름만 말하거나 '열어줘' 해도 열지 않는다 (전화 걸기·알람 맞추기 같은 명령은 그대로)
+const REMOVED = ['전화', '다이얼', '키패드', '전화앱', '문자', '메시지', '메세지', '문자함', '알람', '시계', '알람목록', '세계시계', '세계시간', '스톱워치', '초시계', '타이머',
+  '카메라', '사진기', '갤러리', '사진첩', '앨범', '녹음', '녹음기', '카카오톡', '카톡', '카카오택시', '네이버지도', '카카오지하철', '정부24'];
+function removedMenu(t) {
+  const name = sq(bare(t));
+  return REMOVED.some(n => sq(n) === name) && !menuCustom.some(c => sq(c.name) === name);
+}
+
 function interpret(input) {
   const t = clean(input).replace(/^(포켓\s*본|pocketbon)\s*(아|야)?\s*/i, '');
   if (!t) return null;
   const alias = loadJson('pb-voice-alias', {})[sq(t)];
   if (alias) { const x = targets().find(v => v.id === alias); if (x) return run(x.label + ' 열기', x.go); }
+  if (removedMenu(t)) return answer('메인에 없는 메뉴예요');
   const memoFirst = /^메모|메모\s*(해|해줘|해\s*놔|해\s*둬|남겨|해\s*주세요|저장|추가)(\s*(줘|놔|둬|주세요))?$|(할\s*일|투두).*(추가|등록|넣|적)/.test(t);
   if (!memoFirst && /(삭제|지워|지우|없애)/.test(t)) return doOpen(t.replace(/(에서|을|를)?\s*(삭제|지워|지우|없애).*$/, ''), true) || answer('삭제는 실수를 막으려고 화면에서 직접 해 주세요');
   const order = memoFirst ? [doNotes] : [doSimple, doCustom, doSms, doAlarm, doMember, doSchedule, doNotes, doCall, doLedger];
@@ -557,7 +558,7 @@ function listen() {
   if (bridge().startVoice) bridge().startVoice();
   else { $('vc-in').focus(); showToast('음성인식은 새 버전 앱에서 돼요. 글로 적어 주세요'); }
 }
-const HELP = ['01022223333으로 전화해줘', '엄마한테 늦는다고 문자 보내', '내일 아침 7시에 깨워줘', '3분 타이머', '노래모임에 홍길동 추가해줘', '홍길동 참석 처리', '마감 임박 누구야', '점심값 9000원 썼어', '이번 달 지출 얼마야', '내일 3시 치과 일정 추가', '오늘 일정 뭐야', '우유 사기 메모해줘', '가계부 열어줘', '카메라 켜줘', '날씨 검색해줘'];
+const HELP = ['01022223333으로 전화해줘', '엄마한테 늦는다고 문자 보내', '내일 아침 7시에 깨워줘', '3분 타이머', '노래모임에 홍길동 추가해줘', '홍길동 참석 처리', '마감 임박 누구야', '점심값 9000원 썼어', '이번 달 지출 얼마야', '내일 3시 치과 일정 추가', '오늘 일정 뭐야', '우유 사기 메모해줘', '가계부 열어줘', '디데이 열어줘', '날씨 검색해줘'];
 function help() {
   current = null;
   $('vc-out').innerHTML = '<div class="mm-note">이렇게 말해 보세요. 눌러서 고쳐 써도 돼요. 내가 만든 메뉴는 이름을 넣어 말하면 돼요. (예: 장보기에 우유 추가)</div>' +
