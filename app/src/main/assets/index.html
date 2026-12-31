@@ -827,7 +827,7 @@
   <!-- 고정 항목 -->
   <div id="recurring-section" style="display:none">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div style="font-size:13px;color:var(--text2);">📌 고정 항목</div>
+      <div id="recurring-title" style="font-size:13px;color:var(--text2);">📌 고정 항목</div>
       <button onclick="toggleRecurringSection()" style="background:none;border:none;color:var(--text2);font-size:12px;cursor:pointer">접기</button>
     </div>
     <div id="recurring-list"></div>
@@ -857,7 +857,10 @@
   <div class="sch-modal">
     <div class="sch-modal-date" id="sch-modal-date"></div>
 
-    <input class="sch-input" id="sch-title" placeholder="일정 제목" maxlength="40"/>
+    <div class="sch-list" id="sch-list"></div>
+    <button class="sch-add-btn" id="sch-open-form-btn" onclick="showSchForm()">+ 등록</button>
+    <div id="sch-form" style="display:none">
+        <input class="sch-input" id="sch-title" placeholder="일정 제목" maxlength="40"/>
 
     <!-- 날짜 범위 -->
     <div class="sch-section-label">📅 날짜</div>
@@ -904,8 +907,8 @@
     </div>
 
     <button class="sch-add-btn" onclick="addSchedule()">+ 일정 추가</button>
-    <div class="sch-list" id="sch-list"></div>
-    <button class="sch-modal-close" onclick="closeSchModal()">닫기</button>
+    </div>
+    <button class="sch-modal-close" id="sch-close-btn" onclick="schCloseBtn()">닫기</button>
   </div>
 </div>
 
@@ -3153,11 +3156,16 @@ function toggleRecurringSection() {
 
 function renderRecurringList() {
   const el = document.getElementById('recurring-list');
-  if (!recurringItems.length) {
-    el.innerHTML = '<div style="text-align:center;color:var(--text2);font-size:13px;padding:10px">등록된 고정 항목이 없어요</div>';
+  const [y, m] = ledgerMonth.split('-').map(Number);
+  const title = document.getElementById('recurring-title');
+  if (title) title.textContent = '📌 ' + m + '월 고정 항목';
+  // 선택한 월에 적용되는 고정 항목만 (시작일~종료일 안에 드는 것)
+  const list = recurringItems.filter(r => recurringActive(r, recurringDateFor(r, y, m)));
+  if (!list.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--text2);font-size:13px;padding:10px">' + m + '월에 해당하는 고정 항목이 없어요</div>';
     return;
   }
-  el.innerHTML = recurringItems.map(r => `
+  el.innerHTML = list.map(r => `
     <div class="ledger-item" style="margin-bottom:6px">
       <div class="ledger-item-dot ${r.type}"></div>
       <div class="ledger-item-info">
@@ -3814,9 +3822,32 @@ function openSchModal(dateKey, day) {
   document.getElementById('sch-end').value = '';
   document.getElementById('sch-time-section').style.display = '';
   selectSchColor(1, document.querySelector('.color1-btn'));
-  renderSchList(holidayName);
+  showSchList();
   document.getElementById('sch-modal').style.display = 'flex';
 }
+
+let schFormMode = false;
+function schHolidayName() {
+  const cacheKey = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+  return ((holidayCache[cacheKey] || {})[schSelectedDate]) || '';
+}
+function showSchList() {
+  schFormMode = false;
+  document.getElementById('sch-form').style.display = 'none';
+  document.getElementById('sch-list').style.display = '';
+  document.getElementById('sch-open-form-btn').style.display = '';
+  document.getElementById('sch-close-btn').textContent = '닫기';
+  renderSchList(schHolidayName());
+}
+function showSchForm() {
+  schFormMode = true;
+  document.getElementById('sch-list').style.display = 'none';
+  document.getElementById('sch-open-form-btn').style.display = 'none';
+  document.getElementById('sch-form').style.display = '';
+  document.getElementById('sch-close-btn').textContent = '취소';
+  setTimeout(() => document.getElementById('sch-title').focus(), 50);
+}
+function schCloseBtn() { if (schFormMode) showSchList(); else closeSchModal(); }
 
 function closeSchModal() {
   document.getElementById('sch-modal').style.display = 'none';
@@ -3872,7 +3903,7 @@ function addSchedule() {
   document.getElementById('sch-end').value = '';
   document.getElementById('sch-allday').checked = false;
   document.getElementById('sch-time-section').style.display = '';
-  renderSchList();
+  showSchList();
   renderCal();
   showToast('일정이 추가됐어요 ✅');
 }
@@ -3885,7 +3916,7 @@ function deleteSchedule(id) {
     if (!schedules[key].length) delete schedules[key];
   });
   saveSchedules();
-  renderSchList();
+  renderSchList(schHolidayName());
   renderCal();
 }
 
@@ -3937,7 +3968,7 @@ function saveSchEdit() {
   }
   saveSchedules();
   closeSchEdit();
-  renderSchList();
+  renderSchList(schHolidayName());
   renderCal();
   showToast('일정이 수정됐어요 ✅');
 }
